@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}District Statistics – UPCDAS{% endblock %}
+{% block page_title %}District Crime Statistics{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3">
+  <form method="get" class="d-flex gap-2">
+    <select name="region" class="form-select form-select-sm" style="width:220px;">
+      <option value="">All Regions</option>
+      {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header py-3"><i class="bi bi-building me-2"></i>Top Districts by Cases ({{ current_year }})</div>
+  <div class="card-body" style="height:400px;">
+    <canvas id="distChart"></canvas>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('distChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for d in districts %}"{{ d.name }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+      label: 'Cases',
+      data: [{% for d in districts %}{{ d.case_count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      backgroundColor: 'rgba(192,57,43,.75)', borderRadius: 4
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+</script>
+{% endblock %}

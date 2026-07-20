@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ case.case_number }} – UPCDAS{% endblock %}
+{% block page_title %}Case: {{ case.case_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex gap-2">
+    <a href="{% url 'crimes:case_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Cases</a>
+    <a href="{% url 'crimes:case_edit' case.pk %}" class="btn btn-warning btn-sm"><i class="bi bi-pencil me-1"></i>Edit Case</a>
+  </div>
+  <span class="badge bg-{{ case.severity_color }} fs-6 px-3 py-2">{{ case.get_status_display }}</span>
+</div>
+
+<div class="row g-3">
+  <!-- Main Info -->
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;">
+        <i class="bi bi-file-earmark-text me-2"></i>Case Details — {{ case.case_number }}
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4"><small class="text-muted d-block">Crime Category</small><strong>{{ case.category.name }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Specific Offence</small><strong>{{ case.offence.name|default:"–" }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Status</small><span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span></div>
+          <div class="col-md-4"><small class="text-muted d-block">Date Reported</small><strong>{{ case.date_reported }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Date Occurred</small><strong>{{ case.date_occurred }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Time Occurred</small><strong>{{ case.time_occurred|default:"–" }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Region</small><strong>{{ case.region.name }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">District</small><strong>{{ case.district.name }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Station</small><strong>{{ case.station.name }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Village</small>{{ case.village|default:"–" }}</div>
+          <div class="col-md-4"><small class="text-muted d-block">Parish</small>{{ case.parish|default:"–" }}</div>
+          <div class="col-md-4"><small class="text-muted d-block">Sub-County</small>{{ case.sub_county|default:"–" }}</div>
+        </div>
+        {% if case.narrative %}
+        <hr>
+        <small class="text-muted d-block mb-1">Case Narrative</small>
+        <p class="mb-0">{{ case.narrative }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Victim & Suspect -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header py-2"><i class="bi bi-person me-1"></i>Victim Information</div>
+          <div class="card-body">
+            <dl class="row mb-0" style="font-size:.88rem;">
+              <dt class="col-sm-5 text-muted">Name</dt><dd class="col-sm-7">{{ case.victim_name|default:"–" }}</dd>
+              <dt class="col-sm-5 text-muted">Gender</dt><dd class="col-sm-7">{{ case.get_victim_gender_display }}</dd>
+              <dt class="col-sm-5 text-muted">Age</dt><dd class="col-sm-7">{{ case.victim_age|default:"–" }}</dd>
+              <dt class="col-sm-5 text-muted">Occupation</dt><dd class="col-sm-7">{{ case.victim_occupation|default:"–" }}</dd>
+              <dt class="col-sm-5 text-muted">Contact</dt><dd class="col-sm-7">{{ case.victim_contact|default:"–" }}</dd>
+              <dt class="col-sm-5 text-muted">Nationality</dt><dd class="col-sm-7">{{ case.victim_nationality }}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header py-2"><i class="bi bi-person-x me-1" style="color:#C0392B;"></i>Suspect Information</div>
+          <div class="card-body">
+            <dl class="row mb-0" style="font-size:.88rem;">
+              <dt class="col-sm-5 text-muted">Name</dt><dd class="col-sm-7">{{ case.suspect_name|default:"Unknown" }}</dd>
+              <dt class="col-sm-5 text-muted">Gender</dt><dd class="col-sm-7">{{ case.get_suspect_gender_display }}</dd>
+              <dt class="col-sm-5 text-muted">Age</dt><dd class="col-sm-7">{{ case.suspect_age|default:"–" }}</dd>
+              <dt class="col-sm-5 text-muted">Arrested</dt>
+              <dd class="col-sm-7">{% if case.suspect_arrested %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</dd>
+            </dl>
+            {% if case.suspect_description %}<p class="text-muted small mt-2 mb-0">{{ case.suspect_description }}</p>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legal -->
+    <div class="card mb-3">
+      <div class="card-header py-2"><i class="bi bi-briefcase me-1"></i>Legal &amp; Investigation</div>
+      <div class="card-body">
+        <div class="row g-2" style="font-size:.88rem;">
+          <div class="col-md-4"><small class="text-muted d-block">Investigating Officer</small>{{ case.investigating_officer|default:"–" }}</div>
+          <div class="col-md-4"><small class="text-muted d-block">Rank</small>{{ case.investigating_officer_rank|default:"–" }}</div>
+          <div class="col-md-4"><small class="text-muted d-block">Charged in Court</small>{% if case.charged_in_court %}Yes{% else %}No{% endif %}</div>
+          <div class="col-md-4"><small class="text-muted d-block">Convicted</small>{% if case.convicted %}<span class="badge bg-danger">Yes</span>{% else %}No{% endif %}</div>
+          <div class="col-md-8"><small class="text-muted d-block">Court Outcome</small>{{ case.court_outcome|default:"–" }}</div>
+          {% if case.property_lost %}
+          <div class="col-12"><small class="text-muted d-block">Property Lost</small>{{ case.property_lost }}</div>
+          {% endif %}
+        </div>
+        {% if case.witnesses %}
+        <hr class="my-2">
+        <small class="text-muted d-block mb-1">Witnesses</small>
+        <p class="small mb-0">{{ case.witnesses }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="col-lg-4">
+    <!-- Map -->
+    {% if case.latitude and case.longitude %}
+    <div class="card mb-3">
+      <div class="card-header py-2"><i class="bi bi-geo-alt me-1"></i>Crime Location</div>
+      <div id="caseMap" style="height:220px; border-radius:0 0 .75rem .75rem;"></div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Stats -->
+    <div class="card mb-3">
+      <div class="card-header py-2"><i class="bi bi-info-circle me-1"></i>Record Info</div>
+      <div class="card-body" style="font-size:.85rem;">
+        <div class="mb-2"><span class="text-muted">Created by:</span> {{ case.created_by|default:"System" }}</div>
+        <div class="mb-2"><span class="text-muted">Created at:</span> {{ case.created_at|date:"d M Y H:i" }}</div>
+        <div class="mb-2"><span class="text-muted">Last updated:</span> {{ case.updated_at|date:"d M Y H:i" }}</div>
+        {% if case.latitude %}<div><span class="text-muted">GPS:</span> {{ case.latitude|floatformat:4 }}, {{ case.longitude|floatformat:4 }}</div>{% endif %}
+      </div>
+    </div>
+
+    <!-- Evidence -->
+    <div class="card">
+      <div class="card-header py-2 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-camera me-1"></i>Evidence ({{ evidence_list.count }})</span>
+        <button class="btn btn-sm btn-outline-primary py-0" data-bs-toggle="modal" data-bs-target="#evidenceModal">
+          <i class="bi bi-plus"></i>
+        </button>
+      </div>
+      <div class="card-body p-2">
+        {% for ev in evidence_list %}
+        <div class="d-flex align-items-center gap-2 p-2 border-bottom">
+          <i class="bi bi-{% if ev.evidence_type == 'image' %}image{% elif ev.evidence_type == 'video' %}camera-video{% elif ev.evidence_type == 'document' %}file-earmark{% else %}paperclip{% endif %} text-primary"></i>
+          <div>
+            <div class="small fw-semibold">{{ ev.title }}</div>
+            <div class="text-muted" style="font-size:.75rem;">{{ ev.get_evidence_type_display }}</div>
+          </div>
+          <a href="{{ ev.file.url }}" class="ms-auto btn btn-sm btn-outline-secondary py-0 px-1" target="_blank"><i class="bi bi-download"></i></a>
+        </div>
+        {% empty %}
+        <p class="text-muted text-center small py-3 mb-0">No evidence uploaded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Evidence Modal -->
+<div class="modal fade" id="evidenceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header" style="background:#1B3A6B;color:#fff;">
+        <h5 class="modal-title">Upload Evidence</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'crimes:add_evidence' case.pk %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% load crispy_forms_tags %}
+        <div class="modal-body">{% crispy evidence_form %}</div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block extra_js %}
+{% if case.latitude and case.longitude %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  var map = L.map('caseMap').setView([{{ case.latitude }}, {{ case.longitude }}], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  L.marker([{{ case.latitude }}, {{ case.longitude }}])
+    .addTo(map)
+    .bindPopup('<b>{{ case.category.name }}</b><br>{{ case.case_number }}')
+    .openPopup();
+</script>
+{% endif %}
+{% endblock %}

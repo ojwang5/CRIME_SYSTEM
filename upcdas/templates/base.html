@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}UPCMS – Uganda Police Crime Monitoring System{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root {
+      --upf-navy: #1B3A6B;
+      --upf-gold: #F0A500;
+      --upf-red: #C0392B;
+      --upf-light: #EEF2FF;
+    }
+    body { background: #f4f6fb; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .sidebar {
+      width: 255px; min-height: 100vh; background: var(--upf-navy);
+      position: fixed; top: 0; left: 0; z-index: 1000; overflow-y: auto;
+      transition: width .3s;
+    }
+    .sidebar-brand {
+      padding: 1rem 1.2rem; border-bottom: 1px solid rgba(255,255,255,.12);
+      display: flex; align-items: center; gap: .7rem;
+    }
+    .sidebar-brand .brand-logo {
+      width: 44px; height: 44px; background: var(--upf-gold);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; color: var(--upf-navy); font-weight: 900; flex-shrink: 0;
+    }
+    .sidebar-brand .brand-text { line-height: 1.2; }
+    .sidebar-brand .brand-title { color: #fff; font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .sidebar-brand .brand-sub { color: var(--upf-gold); font-size: .68rem; font-weight: 500; }
+    .sidebar .nav-section { padding: .5rem 1rem .2rem; color: rgba(255,255,255,.4); font-size: .65rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 600; }
+    .sidebar .nav-link {
+      color: rgba(255,255,255,.75); padding: .55rem 1.2rem; border-radius: .4rem;
+      margin: .1rem .5rem; display: flex; align-items: center; gap: .6rem;
+      font-size: .875rem; transition: all .15s;
+    }
+    .sidebar .nav-link:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .sidebar .nav-link.active { background: var(--upf-gold); color: var(--upf-navy); font-weight: 600; }
+    .sidebar .nav-link i { width: 18px; text-align: center; font-size: 1rem; }
+    .main-content { margin-left: 255px; min-height: 100vh; }
+    .topbar {
+      background: #fff; padding: .7rem 1.5rem; border-bottom: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 999; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    .topbar-title { font-size: 1.1rem; font-weight: 700; color: var(--upf-navy); }
+    .page-body { padding: 1.5rem; }
+    .stat-card { border: none; border-radius: .75rem; overflow: hidden; transition: transform .2s, box-shadow .2s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+    .stat-card .card-body { padding: 1.25rem 1.5rem; }
+    .stat-card .stat-icon { width: 50px; height: 50px; border-radius: .6rem; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+    .stat-label { font-size: .78rem; color: #64748b; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; margin-top: .2rem; }
+    .card { border: none; border-radius: .75rem; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
+    .card-header { border-bottom: 1px solid #e2e8f0; background: #fff; font-weight: 700; border-radius: .75rem .75rem 0 0 !important; }
+    .table th { font-size: .77rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #475569; border-bottom: 2px solid #e2e8f0; }
+    .badge { font-weight: 600; font-size: .72rem; }
+    .btn-upf { background: var(--upf-navy); color: #fff; }
+    .btn-upf:hover { background: #0f2347; color: #fff; }
+    .chart-container { position: relative; }
+    @media (max-width: 768px) {
+      .sidebar { width: 0; overflow: hidden; }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">🦅</div>
+    <div class="brand-text">
+      <div class="brand-title">Uganda Police</div>
+      <div class="brand-sub">Crime Analytics System</div>
+    </div>
+  </div>
+
+  <div class="nav-section mt-2">Overview</div>
+  <a href="{% url 'analytics:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+    <i class="bi bi-speedometer2"></i> Dashboard
+  </a>
+  <a href="{% url 'analytics:crime_trends' %}" class="nav-link {% if request.resolver_match.url_name == 'crime_trends' %}active{% endif %}">
+    <i class="bi bi-graph-up-arrow"></i> Crime Trends
+  </a>
+  <a href="{% url 'analytics:regional_stats' %}" class="nav-link {% if request.resolver_match.url_name == 'regional_stats' %}active{% endif %}">
+    <i class="bi bi-bar-chart-steps"></i> Regional Stats
+  </a>
+  <a href="{% url 'analytics:district_stats' %}" class="nav-link {% if request.resolver_match.url_name == 'district_stats' %}active{% endif %}">
+    <i class="bi bi-diagram-3"></i> District Stats
+  </a>
+
+  <div class="nav-section mt-1">Crime Records</div>
+  <a href="{% url 'crimes:case_list' %}" class="nav-link {% if 'case' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-file-earmark-text"></i> Crime Cases
+  </a>
+  <a href="{% url 'crimes:case_create' %}" class="nav-link">
+    <i class="bi bi-plus-circle"></i> New Case
+  </a>
+  <a href="{% url 'crimes:crime_map' %}" class="nav-link {% if request.resolver_match.url_name == 'crime_map' %}active{% endif %}">
+    <i class="bi bi-map"></i> Crime Map
+  </a>
+  <a href="{% url 'crimes:category_list' %}" class="nav-link {% if 'category' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-tags"></i> Categories
+  </a>
+
+  <div class="nav-section mt-1">Administration</div>
+  <a href="{% url 'core:region_list' %}" class="nav-link {% if 'region' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-geo-alt"></i> Regions
+  </a>
+  <a href="{% url 'core:district_list' %}" class="nav-link {% if 'district' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-building"></i> Districts
+  </a>
+  <a href="{% url 'core:station_list' %}" class="nav-link {% if 'station' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-house"></i> Police Stations
+  </a>
+  {% if user.is_super_admin or user.is_national %}
+  <a href="{% url 'accounts:user_list' %}" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-people"></i> Users
+  </a>
+  {% endif %}
+
+  <div class="nav-section mt-1">Reports</div>
+  <a href="{% url 'reports:index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' and 'reports' in request.path %}active{% endif %}">
+    <i class="bi bi-file-earmark-bar-graph"></i> Generate Reports
+  </a>
+  <a href="{% url 'reports:monthly_summary' %}" class="nav-link {% if request.resolver_match.url_name == 'monthly_summary' %}active{% endif %}">
+    <i class="bi bi-calendar3"></i> Monthly Summary
+  </a>
+
+  {% if user.is_super_admin %}
+  <div class="nav-section mt-1">System</div>
+  <a href="/admin/" class="nav-link">
+    <i class="bi bi-gear"></i> Admin Panel
+  </a>
+  {% endif %}
+
+  <div class="mt-auto pb-3 px-2" style="margin-top:auto; padding-top:1rem; border-top:1px solid rgba(255,255,255,.1); margin-top:1rem;">
+    <div class="px-2 py-2 rounded" style="background:rgba(255,255,255,.07);">
+      <div class="text-white fw-600" style="font-size:.82rem;">{{ user.get_full_name|default:user.username }}</div>
+      <div style="color:var(--upf-gold); font-size:.7rem;">{{ user.get_role_display }}</div>
+    </div>
+    <a href="{% url 'accounts:logout' %}" class="nav-link mt-1 text-danger">
+      <i class="bi bi-box-arrow-left"></i> Sign Out
+    </a>
+  </div>
+</nav>
+
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-title">{% block page_title %}UPCDAS{% endblock %}</div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="badge" style="background:var(--upf-navy);">{{ user.get_role_display }}</span>
+      {% if user.region %}<span class="text-muted small">{{ user.region.name }}</span>{% endif %}
+      {% if user.district %}<span class="text-muted small">{{ user.district.name }}</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="page-body">
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

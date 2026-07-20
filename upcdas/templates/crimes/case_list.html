@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Crime Cases – UPCDAS{% endblock %}
+{% block page_title %}Crime Cases{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search case, victim, suspect…" value="{{ request.GET.q }}">
+      </div>
+      <div class="col-md-2">
+        <select name="region" class="form-select form-select-sm">
+          <option value="">All Regions</option>
+          {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="district" class="form-select form-select-sm">
+          <option value="">All Districts</option>
+          {% for d in districts %}<option value="{{ d.pk }}" {% if request.GET.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="category" class="form-select form-select-sm">
+          <option value="">All Categories</option>
+          {% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <select name="status" class="form-select form-select-sm">
+          <option value="">Status</option>
+          {% for val, label in status_choices %}<option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <input type="number" name="year" class="form-control form-control-sm" placeholder="Year" value="{{ request.GET.year }}">
+      </div>
+      <div class="col-md-1 d-flex gap-1">
+        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+        <a href="{% url 'crimes:case_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Actions Bar -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="text-muted small"><strong>{{ total_count }}</strong> cases found</span>
+  <div class="d-flex gap-2">
+    <a href="{% url 'crimes:case_create' %}" class="btn btn-danger btn-sm"><i class="bi bi-plus-lg me-1"></i>New Case</a>
+    <a href="{% url 'reports:export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-csv me-1"></i>CSV</a>
+    <a href="{% url 'reports:export_excel' %}?{{ request.GET.urlencode }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-excel me-1"></i>Excel</a>
+    <a href="{% url 'reports:export_pdf' %}?{{ request.GET.urlencode }}" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-pdf me-1"></i>PDF</a>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Case No.</th><th>Category</th><th>District</th><th>Region</th>
+            <th>Date Reported</th><th>Victim</th><th>Suspect Arrested</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for case in cases %}
+          <tr>
+            <td><a href="{% url 'crimes:case_detail' case.pk %}" class="fw-semibold text-decoration-none" style="color:#1B3A6B;">{{ case.case_number }}</a></td>
+            <td><span class="badge" style="background:#1B3A6B;">{{ case.category.name }}</span></td>
+            <td>{{ case.district.name }}</td>
+            <td>{{ case.region.name }}</td>
+            <td>{{ case.date_reported }}</td>
+            <td>{{ case.victim_name|default:"–" }}</td>
+            <td>
+              {% if case.suspect_arrested %}<span class="badge bg-success">Yes</span>
+              {% else %}<span class="badge bg-secondary">No</span>{% endif %}
+            </td>
+            <td><span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span></td>
+            <td>
+              <a href="{% url 'crimes:case_edit' case.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9" class="text-center text-muted py-5">No crime cases found. <a href="{% url 'crimes:case_create' %}">Create the first one.</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav class="mt-3">
+  <ul class="pagination pagination-sm justify-content-center">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">‹</a></li>{% endif %}
+    <li class="page-item disabled"><a class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</a></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">›</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

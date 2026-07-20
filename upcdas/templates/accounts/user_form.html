@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}User Form – UPCDAS{% endblock %}
+{% block page_title %}{% if object %}Edit User{% else %}Create New User{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card">
+      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;"><i class="bi bi-person me-2"></i>User Account Form</div>
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% crispy form %}</form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

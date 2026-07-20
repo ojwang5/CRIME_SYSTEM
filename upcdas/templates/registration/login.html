@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Sign In – UPCDAS{% endblock %}
+
+{% block auth_content %}
+<div style="min-height:100vh; background: linear-gradient(135deg, #1B3A6B 0%, #0f2347 60%, #1a1a2e 100%); display:flex; align-items:center; justify-content:center;">
+  <div class="container" style="max-width:440px;">
+    <!-- Logo -->
+    <div class="text-center mb-4">
+      <div style="width:80px;height:80px;background:#F0A500;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;margin:0 auto 1rem;">🦅</div>
+      <h3 class="text-white fw-bold mb-0">Uganda Police Force</h3>
+      <p style="color:#F0A500;font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;margin-top:.3rem;">Crime Data Collection &amp; Analytics System</p>
+      <p class="text-white-50 small">UPCDAS – Secure Officer Portal</p>
+    </div>
+
+    <!-- Card -->
+    <div class="card shadow-lg" style="border-radius:1rem;border:none;">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-4 text-center" style="color:#1B3A6B;">Sign In to Your Account</h5>
+        {% if messages %}
+          {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+            {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+          {% endfor %}
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% crispy form %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger mt-2">{{ form.non_field_errors }}</div>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+    <p class="text-center text-white-50 mt-3" style="font-size:.75rem;">
+      © {{ "now"|date:"Y" }} Uganda Police Force &mdash; Authorised Personnel Only
+    </p>
+  </div>
+</div>
+{% endblock %}

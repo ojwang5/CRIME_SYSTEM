@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Police Stations – UPCDAS{% endblock %}
+{% block page_title %}Police Stations{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between mb-3 align-items-center flex-wrap gap-2">
+  <form method="get" class="d-flex gap-2 flex-wrap">
+    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search station…" value="{{ request.GET.q }}" style="width:180px;">
+    <select name="region" class="form-select form-select-sm" style="width:180px;">
+      <option value="">All Regions</option>
+      {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+    <a href="{% url 'core:station_list' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  </form>
+  {% if user.is_super_admin or user.is_national %}
+  <a href="{% url 'core:station_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Station</a>
+  {% endif %}
+</div>
+
+{% if stations_geo != "[]" %}
+<div id="stationMap" style="height:280px;border-radius:.75rem;margin-bottom:1rem;"></div>
+{% endif %}
+
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Station</th><th>Code</th><th>Type</th><th>District</th><th>Region</th><th>Officer in Charge</th><th>Active</th><th></th></tr></thead>
+      <tbody>
+        {% for s in stations %}
+        <tr>
+          <td class="fw-semibold">{{ s.name }}</td>
+          <td><code>{{ s.code }}</code></td>
+          <td><span class="badge bg-secondary">{{ s.get_station_type_display }}</span></td>
+          <td>{{ s.district.name }}</td>
+          <td>{{ s.region.name }}</td>
+          <td>{{ s.officer_in_charge|default:"–" }}</td>
+          <td>{% if s.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}</td>
+          <td><a href="{% url 'core:station_edit' s.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No stations found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if is_paginated %}
+<nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
+  {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ request.GET.urlencode }}">‹</a></li>{% endif %}
+  <li class="page-item disabled"><a class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</a></li>
+  {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ request.GET.urlencode }}">›</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const stationsGeo = {{ stations_geo|safe }};
+if (stationsGeo.length && document.getElementById('stationMap')) {
+  var map = L.map('stationMap').setView([1.3733, 32.2903], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  var icon = L.divIcon({
+    html: '<div style="background:#1B3A6B;color:#F0A500;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #F0A500;">🏛</div>',
+    className: '', iconSize: [24, 24], iconAnchor: [12, 12]
+  });
+  stationsGeo.forEach(function(s) {
+    L.marker([s.latitude, s.longitude], { icon }).bindPopup('<b>' + s.name + '</b><br>' + s.code + '<br>' + s.district__name).addTo(map);
+  });
+}
+</script>
+{% endblock %}

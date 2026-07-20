@@ -1,0 +1,1 @@
+- [UPCDAS Django Setup](upcdas-setup.md) — Django 5.2 app in upcdas/; PostgreSQL via DATABASE_URL env var; workflow is "UPCDAS Django Server"

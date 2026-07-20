@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Crime Categories – UPCDAS{% endblock %}
+{% block page_title %}Crime Categories{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <span class="text-muted small">{{ categories.count }} categories</span>
+  <a href="{% url 'crimes:category_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Category</a>
+</div>
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Name</th><th>Code</th><th>Severity</th><th>Active</th><th></th></tr></thead>
+      <tbody>
+        {% for cat in categories %}
+        <tr>
+          <td class="fw-semibold">{{ cat.name }}</td>
+          <td><code>{{ cat.code }}</code></td>
+          <td>
+            <span class="badge {% if cat.severity == 'critical' %}bg-danger{% elif cat.severity == 'high' %}bg-warning text-dark{% elif cat.severity == 'medium' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+              {{ cat.get_severity_display }}
+            </span>
+          </td>
+          <td>{% if cat.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-muted"></i>{% endif %}</td>
+          <td><a href="{% url 'crimes:category_edit' cat.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No categories yet. <a href="{% url 'crimes:category_create' %}">Add one.</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+django>=5.2
+psycopg2-binary
+djangorestframework
+django-crispy-forms
+crispy-bootstrap5
+pillow
+reportlab
+openpyxl
+python-decouple
+django-filter
+whitenoise
+gunicorn
+django-extensions
+django-import-export

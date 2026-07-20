@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Districts – UPCDAS{% endblock %}
+{% block page_title %}Uganda Districts{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 align-items-center">
+  <form method="get" class="d-flex gap-2">
+    <select name="region" class="form-select form-select-sm" style="width:220px;">
+      <option value="">All Regions</option>
+      {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+    <a href="{% url 'core:district_list' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  </form>
+  {% if user.is_super_admin or user.is_national %}
+  <a href="{% url 'core:district_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add District</a>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>District</th><th>Region</th><th>Code</th><th>Population</th><th>Area (km²)</th><th></th></tr></thead>
+      <tbody>
+        {% for d in districts %}
+        <tr>
+          <td class="fw-semibold">{{ d.name }}</td>
+          <td><span class="badge" style="background:var(--upf-navy);">{{ d.region.name }}</span></td>
+          <td><code>{{ d.code|default:"–" }}</code></td>
+          <td>{{ d.population|default:"–" }}</td>
+          <td>{{ d.area_sqkm|default:"–" }}</td>
+          <td><a href="{% url 'core:district_edit' d.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No districts yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if is_paginated %}
+<nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
+  {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ request.GET.urlencode }}">‹</a></li>{% endif %}
+  <li class="page-item disabled"><a class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</a></li>
+  {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ request.GET.urlencode }}">›</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

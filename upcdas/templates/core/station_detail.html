@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}{{ station.name }} – UPCDAS{% endblock %}
+{% block page_title %}{{ station.name }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;"><i class="bi bi-house me-2"></i>Station Details</div>
+      <div class="card-body">
+        <dl class="row">
+          <dt class="col-sm-5">Station Name</dt><dd class="col-sm-7">{{ station.name }}</dd>
+          <dt class="col-sm-5">Code</dt><dd class="col-sm-7"><code>{{ station.code }}</code></dd>
+          <dt class="col-sm-5">Type</dt><dd class="col-sm-7">{{ station.get_station_type_display }}</dd>
+          <dt class="col-sm-5">Region</dt><dd class="col-sm-7">{{ station.region.name }}</dd>
+          <dt class="col-sm-5">District</dt><dd class="col-sm-7">{{ station.district.name }}</dd>
+          <dt class="col-sm-5">Officer in Charge</dt><dd class="col-sm-7">{{ station.officer_in_charge|default:"–" }}</dd>
+          <dt class="col-sm-5">Telephone</dt><dd class="col-sm-7">{{ station.telephone|default:"–" }}</dd>
+          <dt class="col-sm-5">Email</dt><dd class="col-sm-7">{{ station.email|default:"–" }}</dd>
+          <dt class="col-sm-5">Address</dt><dd class="col-sm-7">{{ station.address|default:"–" }}</dd>
+          <dt class="col-sm-5">Established</dt><dd class="col-sm-7">{{ station.established_date|default:"–" }}</dd>
+          <dt class="col-sm-5">Active</dt><dd class="col-sm-7">{% if station.is_active %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  {% if station.latitude and station.longitude %}
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header py-2"><i class="bi bi-geo-alt me-1"></i>Location</div>
+      <div id="stMap" style="height:300px; border-radius: 0 0 .75rem .75rem;"></div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_head %}
+{% if station.latitude %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if station.latitude and station.longitude %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  var map = L.map('stMap').setView([{{ station.latitude }}, {{ station.longitude }}], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap'}).addTo(map);
+  L.marker([{{ station.latitude }}, {{ station.longitude }}]).addTo(map).bindPopup('<b>{{ station.name }}</b>').openPopup();
+</script>
+{% endif %}
+{% endblock %}

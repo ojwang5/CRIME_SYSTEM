@@ -1,0 +1,121 @@
+from django import forms
+from crispy_forms.helper import FormHelper
+from crispy_forms.layout import Layout, Submit, Row, Column, Fieldset, HTML
+from .models import CrimeCategory, Offence, CrimeCase, Evidence
+
+
+class CrimeCategoryForm(forms.ModelForm):
+    class Meta:
+        model = CrimeCategory
+        fields = ['name', 'code', 'description', 'severity', 'is_active']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = FormHelper()
+        self.helper.layout = Layout(
+            Row(Column('name', css_class='col-md-6'), Column('code', css_class='col-md-3'), Column('severity', css_class='col-md-3')),
+            'description',
+            'is_active',
+            Submit('submit', 'Save Category', css_class='btn btn-primary'),
+        )
+
+
+class CrimeCaseForm(forms.ModelForm):
+    class Meta:
+        model = CrimeCase
+        fields = [
+            'station', 'district', 'region', 'category', 'offence',
+            'date_reported', 'date_occurred', 'time_occurred',
+            'victim_name', 'victim_gender', 'victim_age', 'victim_occupation', 'victim_contact', 'victim_nationality',
+            'suspect_name', 'suspect_gender', 'suspect_age', 'suspect_description', 'suspect_arrested',
+            'village', 'parish', 'sub_county', 'latitude', 'longitude',
+            'status', 'investigating_officer', 'investigating_officer_rank',
+            'narrative', 'witnesses',
+            'property_lost', 'property_value', 'property_recovered',
+            'charged_in_court', 'court_outcome', 'convicted',
+        ]
+        widgets = {
+            'date_reported': forms.DateInput(attrs={'type': 'date'}),
+            'date_occurred': forms.DateInput(attrs={'type': 'date'}),
+            'time_occurred': forms.TimeInput(attrs={'type': 'time'}),
+            'narrative': forms.Textarea(attrs={'rows': 4}),
+            'witnesses': forms.Textarea(attrs={'rows': 3}),
+            'suspect_description': forms.Textarea(attrs={'rows': 3}),
+            'property_lost': forms.Textarea(attrs={'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+        if user:
+            if user.station:
+                self.fields['station'].initial = user.station
+                self.fields['district'].initial = user.district
+                self.fields['region'].initial = user.region
+
+        self.helper = FormHelper()
+        self.helper.layout = Layout(
+            Fieldset('📍 Location Details',
+                Row(Column('region', css_class='col-md-4'), Column('district', css_class='col-md-4'), Column('station', css_class='col-md-4')),
+                Row(Column('village', css_class='col-md-4'), Column('parish', css_class='col-md-4'), Column('sub_county', css_class='col-md-4')),
+                Row(Column('latitude', css_class='col-md-6'), Column('longitude', css_class='col-md-6')),
+            ),
+            Fieldset('🔴 Crime Details',
+                Row(Column('category', css_class='col-md-6'), Column('offence', css_class='col-md-6')),
+                Row(Column('date_reported', css_class='col-md-4'), Column('date_occurred', css_class='col-md-4'), Column('time_occurred', css_class='col-md-4')),
+                Row(Column('status', css_class='col-md-4'), Column('investigating_officer', css_class='col-md-4'), Column('investigating_officer_rank', css_class='col-md-4')),
+                'narrative',
+            ),
+            Fieldset('👤 Victim Information',
+                Row(Column('victim_name', css_class='col-md-4'), Column('victim_gender', css_class='col-md-2'), Column('victim_age', css_class='col-md-2'), Column('victim_nationality', css_class='col-md-4')),
+                Row(Column('victim_occupation', css_class='col-md-6'), Column('victim_contact', css_class='col-md-6')),
+            ),
+            Fieldset('🎭 Suspect Information',
+                Row(Column('suspect_name', css_class='col-md-4'), Column('suspect_gender', css_class='col-md-2'), Column('suspect_age', css_class='col-md-2'), Column('suspect_arrested', css_class='col-md-4')),
+                'suspect_description',
+            ),
+            Fieldset('⚖️ Legal & Property',
+                'witnesses',
+                Row(Column('property_lost', css_class='col-md-8'), Column('property_value', css_class='col-md-2'), Column('property_recovered', css_class='col-md-2')),
+                Row(Column('charged_in_court', css_class='col-md-3'), Column('convicted', css_class='col-md-3'), Column('court_outcome', css_class='col-md-6')),
+            ),
+            HTML('<hr>'),
+            Submit('submit', 'Save Crime Case', css_class='btn btn-danger btn-lg'),
+        )
+
+
+class EvidenceForm(forms.ModelForm):
+    class Meta:
+        model = Evidence
+        fields = ['evidence_type', 'title', 'file', 'description', 'collected_by', 'collected_at']
+        widgets = {
+            'collected_at': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = FormHelper()
+        self.helper.layout = Layout(
+            Row(Column('evidence_type', css_class='col-md-4'), Column('title', css_class='col-md-8')),
+            'file',
+            'description',
+            Row(Column('collected_by', css_class='col-md-6'), Column('collected_at', css_class='col-md-6')),
+            Submit('submit', 'Upload Evidence', css_class='btn btn-primary'),
+        )
+
+
+class CaseFilterForm(forms.Form):
+    q = forms.CharField(required=False, label='Search', widget=forms.TextInput(attrs={'placeholder': 'Case number, victim, suspect...'}))
+    region = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Regions')
+    district = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Districts')
+    category = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Categories')
+    status = forms.ChoiceField(choices=[('', 'All Statuses')] + CrimeCase.STATUS_CHOICES, required=False)
+    year = forms.IntegerField(required=False, min_value=2000, max_value=2099)
+    month = forms.IntegerField(required=False, min_value=1, max_value=12)
+
+    def __init__(self, *args, **kwargs):
+        from core.models import Region, District
+        super().__init__(*args, **kwargs)
+        self.fields['region'].queryset = Region.objects.all()
+        self.fields['district'].queryset = District.objects.select_related('region').all()
+        self.fields['category'].queryset = CrimeCategory.objects.filter(is_active=True)

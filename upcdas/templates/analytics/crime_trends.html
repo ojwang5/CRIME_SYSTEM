@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Crime Trends – UPCDAS{% endblock %}
+{% block page_title %}Crime Trend Analysis{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-4">
+  <form method="get" class="d-flex gap-2">
+    <select name="category" class="form-select form-select-sm" style="width:220px;">
+      <option value="">All Crime Types</option>
+      {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-filter me-1"></i>Filter</button>
+    <a href="{% url 'analytics:crime_trends' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  </form>
+</div>
+
+<!-- Year Summary Table -->
+<div class="card mb-4">
+  <div class="card-header py-3"><i class="bi bi-table me-2"></i>Year-over-Year Summary</div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Year</th><th>Total Cases</th><th>Change</th></tr></thead>
+      <tbody>
+        {% for item in trend_data %}
+        <tr>
+          <td class="fw-bold">{{ item.year }}</td>
+          <td>{{ item.total }}</td>
+          <td>
+            {% if item.change is not None %}
+              {% if item.change > 0 %}
+                <span class="text-danger"><i class="bi bi-arrow-up"></i> {{ item.change }}%</span>
+              {% elif item.change < 0 %}
+                <span class="text-success"><i class="bi bi-arrow-down"></i> {{ item.change|slice:"1:" }}%</span>
+              {% else %}
+                <span class="text-muted">–</span>
+              {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-center text-muted py-4">No trend data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Multi-year Line Chart -->
+<div class="card">
+  <div class="card-header py-3"><i class="bi bi-graph-up me-2"></i>Monthly Crime Trend by Year</div>
+  <div class="card-body" style="height:380px;">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const COLORS = ['#1B3A6B','#C0392B','#F0A500','#10b981','#8b5cf6','#0ea5e9','#f59e0b'];
+const labels = {{ monthly_labels|safe }};
+const datasets = [
+  {% for item in trend_data %}
+  {
+    label: '{{ item.year }}',
+    data: {{ item.monthly|safe }},
+    borderColor: COLORS[{{ forloop.counter0 }} % COLORS.length],
+    backgroundColor: 'transparent',
+    tension: .3, fill: false, borderWidth: 2, pointRadius: 3,
+  },
+  {% endfor %}
+];
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: { labels, datasets },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+  }
+});
+</script>
+{% endblock %}

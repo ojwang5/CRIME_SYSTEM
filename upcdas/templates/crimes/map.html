@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Crime Map – UPCDAS{% endblock %}
+{% block page_title %}Crime Heat Map – Uganda{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+  #crimeMap { height: calc(100vh - 200px); border-radius: .75rem; }
+  .legend { background: rgba(255,255,255,.95); padding: 10px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex gap-2 mb-3 flex-wrap">
+  <select id="filterRegion" class="form-select form-select-sm" style="width:auto;">
+    <option value="">All Regions</option>
+    {% for r in regions %}<option value="{{ r.name }}">{{ r.name }}</option>{% endfor %}
+  </select>
+  <select id="filterCat" class="form-select form-select-sm" style="width:auto;">
+    <option value="">All Crime Types</option>
+    {% for c in categories %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
+  </select>
+  <button onclick="resetFilters()" class="btn btn-sm btn-outline-secondary">Reset</button>
+  <div class="ms-auto text-muted small d-flex align-items-center">
+    <i class="bi bi-info-circle me-1"></i>Showing GPS-tagged crimes & stations
+  </div>
+</div>
+
+<div id="crimeMap"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const casesData = {{ cases_json|safe }};
+const stationsData = {{ stations_json|safe }};
+
+var map = L.map('crimeMap').setView([1.3733, 32.2903], 7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+// Crime markers cluster
+var crimeLayer = L.markerClusterGroup({ maxClusterRadius: 40 });
+var stationLayer = L.layerGroup();
+
+function statusColor(status) {
+  const map = { open: '#ef4444', active: '#f59e0b', pending: '#0ea5e9', court: '#8b5cf6', closed: '#10b981' };
+  return map[status] || '#6b7280';
+}
+
+function addCrimes(data) {
+  crimeLayer.clearLayers();
+  data.forEach(function(c) {
+    var marker = L.circleMarker([c.latitude, c.longitude], {
+      radius: 7, fillColor: statusColor(c.status), color: '#fff', weight: 1.5,
+      fillOpacity: 0.85
+    });
+    marker.bindPopup(
+      '<b>' + c.case_number + '</b><br>' +
+      '<span class="text-muted">' + c.category__name + '</span><br>' +
+      'District: ' + c.district__name + '<br>' +
+      'Region: ' + c.region__name + '<br>' +
+      'Date: ' + c.date_reported + '<br>' +
+      'Status: <b>' + c.status + '</b>'
+    );
+    crimeLayer.addLayer(marker);
+  });
+  map.addLayer(crimeLayer);
+}
+
+// Station markers
+var stationIcon = L.divIcon({
+  html: '<div style="background:#1B3A6B;color:#F0A500;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #F0A500;">🏛</div>',
+  className: '', iconSize: [22, 22], iconAnchor: [11, 11]
+});
+stationsData.forEach(function(s) {
+  L.marker([s.latitude, s.longitude], { icon: stationIcon })
+    .bindPopup('<b>' + s.name + '</b><br>Code: ' + s.code + '<br>District: ' + s.district__name)
+    .addTo(stationLayer);
+});
+map.addLayer(stationLayer);
+
+addCrimes(casesData);
+
+// Legend
+var legend = L.control({ position: 'bottomright' });
+legend.onAdd = function() {
+  var div = L.DomUtil.create('div', 'legend');
+  div.innerHTML = '<b style="font-size:.8rem;">Case Status</b><br>' +
+    '<span class="legend-dot" style="background:#ef4444;"></span> Open<br>' +
+    '<span class="legend-dot" style="background:#f59e0b;"></span> Under Investigation<br>' +
+    '<span class="legend-dot" style="background:#0ea5e9;"></span> Pending<br>' +
+    '<span class="legend-dot" style="background:#8b5cf6;"></span> Court<br>' +
+    '<span class="legend-dot" style="background:#10b981;"></span> Closed<br>' +
+    '<span class="legend-dot" style="background:#1B3A6B;border:2px solid #F0A500;"></span> Police Station';
+  return div;
+};
+legend.addTo(map);
+
+// Filters
+document.getElementById('filterRegion').addEventListener('change', applyFilters);
+document.getElementById('filterCat').addEventListener('change', applyFilters);
+
+function applyFilters() {
+  var region = document.getElementById('filterRegion').value;
+  var cat = document.getElementById('filterCat').value;
+  var filtered = casesData.filter(function(c) {
+    return (!region || c.region__name === region) && (!cat || c.category__name === cat);
+  });
+  addCrimes(filtered);
+}
+
+function resetFilters() {
+  document.getElementById('filterRegion').value = '';
+  document.getElementById('filterCat').value = '';
+  addCrimes(casesData);
+}
+</script>
+{% endblock %}
