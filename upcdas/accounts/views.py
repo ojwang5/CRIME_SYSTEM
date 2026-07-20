@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib import messages
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -17,14 +18,33 @@ def login_view(request):
         user = form.get_user()
         login(request, user)
         messages.success(request, f'Welcome back, {user.get_full_name() or user.username}!')
-        return redirect(request.GET.get('next', 'analytics:dashboard'))
+        next_url = request.GET.get('next', '')
+        return redirect(next_url if next_url else 'analytics:dashboard')
     return render(request, 'registration/login.html', {'form': form})
 
 
 def logout_view(request):
     logout(request)
-    messages.info(request, 'You have been logged out.')
+    messages.info(request, 'You have been signed out successfully.')
     return redirect('accounts:login')
+
+
+@login_required
+def profile_view(request):
+    """View and edit own profile (non-admin fields)."""
+    return render(request, 'accounts/profile.html', {'profile_user': request.user})
+
+
+@login_required
+def password_change_view(request):
+    """Allow any logged-in officer to change their own password."""
+    form = PasswordChangeForm(user=request.user, data=request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        update_session_auth_hash(request, form.user)   # keep session alive
+        messages.success(request, 'Password changed successfully. Please log in again if you were on another device.')
+        return redirect('accounts:profile')
+    return render(request, 'accounts/password_change.html', {'form': form})
 
 
 class UserListView(LoginRequiredMixin, ListView):
@@ -37,9 +57,8 @@ class UserListView(LoginRequiredMixin, ListView):
         qs = User.objects.select_related('region', 'district', 'station').order_by('last_name')
         q = self.request.GET.get('q', '')
         if q:
-            qs = qs.filter(
-                first_name__icontains=q
-            ) | qs.filter(last_name__icontains=q) | qs.filter(username__icontains=q)
+            qs = qs.filter(first_name__icontains=q) | qs.filter(
+                last_name__icontains=q) | qs.filter(username__icontains=q)
         role = self.request.GET.get('role', '')
         if role:
             qs = qs.filter(role=role)

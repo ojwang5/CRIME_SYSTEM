@@ -1,9 +1,10 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}UPCMS – Uganda Police Crime Monitoring System{% endblock %}</title>
+  <title>{% block title %}UPCDAS – Uganda Police Crime Analytics{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
@@ -12,57 +13,134 @@
       --upf-gold: #F0A500;
       --upf-red: #C0392B;
       --upf-light: #EEF2FF;
+      --sidebar-w: 255px;
+      --sidebar-collapsed-w: 66px;
     }
     body { background: #f4f6fb; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    /* ── Sidebar ─────────────────────────────────────── */
     .sidebar {
-      width: 255px; min-height: 100vh; background: var(--upf-navy);
-      position: fixed; top: 0; left: 0; z-index: 1000; overflow-y: auto;
-      transition: width .3s;
+      width: var(--sidebar-w); min-height: 100vh;
+      background: var(--upf-navy);
+      position: fixed; top: 0; left: 0; z-index: 1000;
+      overflow-y: auto; overflow-x: hidden;
+      transition: width .25s ease;
+      display: flex; flex-direction: column;
     }
+    .sidebar.collapsed { width: var(--sidebar-collapsed-w); }
+
+    /* Brand */
     .sidebar-brand {
-      padding: 1rem 1.2rem; border-bottom: 1px solid rgba(255,255,255,.12);
-      display: flex; align-items: center; gap: .7rem;
+      padding: .85rem 1rem; border-bottom: 1px solid rgba(255,255,255,.12);
+      display: flex; align-items: center; gap: .65rem;
+      position: relative; min-height: 70px;
     }
-    .sidebar-brand .brand-logo {
-      width: 44px; height: 44px; background: var(--upf-gold);
-      border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 1.3rem; color: var(--upf-navy); font-weight: 900; flex-shrink: 0;
+    .brand-logo {
+      width: 42px; height: 42px; border-radius: 50%;
+      object-fit: cover; flex-shrink: 0;
+      border: 2px solid var(--upf-gold);
     }
-    .sidebar-brand .brand-text { line-height: 1.2; }
-    .sidebar-brand .brand-title { color: #fff; font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
-    .sidebar-brand .brand-sub { color: var(--upf-gold); font-size: .68rem; font-weight: 500; }
-    .sidebar .nav-section { padding: .5rem 1rem .2rem; color: rgba(255,255,255,.4); font-size: .65rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 600; }
+    .brand-text { overflow: hidden; white-space: nowrap; transition: opacity .2s; }
+    .sidebar.collapsed .brand-text { opacity: 0; pointer-events: none; width: 0; }
+    .brand-title { color: #fff; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .brand-sub   { color: var(--upf-gold); font-size: .65rem; font-weight: 500; }
+
+    /* Toggle button */
+    .sidebar-toggle {
+      position: absolute; right: -13px; top: 50%; transform: translateY(-50%);
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #fff; border: 2px solid var(--upf-navy);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 1010; font-size: .75rem;
+      color: var(--upf-navy); transition: background .15s;
+      box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    }
+    .sidebar-toggle:hover { background: var(--upf-gold); }
+
+    /* Section labels */
+    .nav-section {
+      padding: .5rem 1rem .2rem;
+      color: rgba(255,255,255,.38); font-size: .63rem;
+      text-transform: uppercase; letter-spacing: .12em; font-weight: 600;
+      white-space: nowrap; overflow: hidden;
+      transition: opacity .2s;
+    }
+    .sidebar.collapsed .nav-section { opacity: 0; height: 0; padding: 0; }
+
+    /* Nav links */
     .sidebar .nav-link {
-      color: rgba(255,255,255,.75); padding: .55rem 1.2rem; border-radius: .4rem;
-      margin: .1rem .5rem; display: flex; align-items: center; gap: .6rem;
-      font-size: .875rem; transition: all .15s;
+      color: rgba(255,255,255,.78); padding: .52rem 1.2rem;
+      border-radius: .4rem; margin: .08rem .45rem;
+      display: flex; align-items: center; gap: .6rem;
+      font-size: .875rem; transition: all .15s; white-space: nowrap;
+      overflow: hidden; position: relative;
     }
-    .sidebar .nav-link:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .sidebar .nav-link:hover { background: rgba(255,255,255,.11); color: #fff; }
     .sidebar .nav-link.active { background: var(--upf-gold); color: var(--upf-navy); font-weight: 600; }
-    .sidebar .nav-link i { width: 18px; text-align: center; font-size: 1rem; }
-    .main-content { margin-left: 255px; min-height: 100vh; }
-    .topbar {
-      background: #fff; padding: .7rem 1.5rem; border-bottom: 1px solid #e2e8f0;
-      display: flex; align-items: center; justify-content: space-between;
-      position: sticky; top: 0; z-index: 999; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    .sidebar .nav-link i { width: 18px; text-align: center; font-size: 1rem; flex-shrink: 0; }
+    .nav-label { transition: opacity .2s; }
+    .sidebar.collapsed .nav-label { opacity: 0; width: 0; overflow: hidden; }
+    .sidebar.collapsed .nav-link { justify-content: center; padding: .52rem; margin: .08rem .3rem; }
+
+    /* Tooltip for collapsed state */
+    .sidebar.collapsed .nav-link[title]:hover::after {
+      content: attr(title);
+      position: absolute; left: calc(var(--sidebar-collapsed-w) - 4px); top: 50%;
+      transform: translateY(-50%);
+      background: var(--upf-navy); color: #fff; padding: .3rem .7rem;
+      border-radius: .35rem; font-size: .8rem; white-space: nowrap;
+      box-shadow: 2px 2px 8px rgba(0,0,0,.25); z-index: 9999;
     }
-    .topbar-title { font-size: 1.1rem; font-weight: 700; color: var(--upf-navy); }
-    .page-body { padding: 1.5rem; }
+
+    /* User card at bottom */
+    .sidebar-user { padding: .75rem .5rem; border-top: 1px solid rgba(255,255,255,.1); margin-top: auto; }
+    .sidebar-user-card { padding: .6rem .8rem; border-radius: .45rem; background: rgba(255,255,255,.07); overflow: hidden; }
+    .sidebar-user-name { color: #fff; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+    .sidebar-user-role { color: var(--upf-gold); font-size: .68rem; }
+    .sidebar.collapsed .sidebar-user-card { display: none; }
+    .sidebar.collapsed .sidebar-user { padding: .5rem .3rem; }
+
+    /* ── Main content ────────────────────────────────── */
+    .main-content { margin-left: var(--sidebar-w); min-height: 100vh; transition: margin-left .25s ease; }
+    .main-content.sidebar-collapsed { margin-left: var(--sidebar-collapsed-w); }
+
+    /* ── Topbar ─────────────────────────────────────── */
+    .topbar {
+      background: #fff; padding: .65rem 1.4rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 999;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    .topbar-title { font-size: 1.05rem; font-weight: 700; color: var(--upf-navy); }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--upf-navy); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* ── Page body ───────────────────────────────────── */
+    .page-body { padding: 1.4rem; }
+
+    /* ── Cards & stats ───────────────────────────────── */
     .stat-card { border: none; border-radius: .75rem; overflow: hidden; transition: transform .2s, box-shadow .2s; }
     .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
-    .stat-card .card-body { padding: 1.25rem 1.5rem; }
+    .stat-card .card-body { padding: 1.2rem 1.4rem; }
     .stat-card .stat-icon { width: 50px; height: 50px; border-radius: .6rem; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
     .stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1; }
-    .stat-label { font-size: .78rem; color: #64748b; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; margin-top: .2rem; }
+    .stat-label { font-size: .76rem; color: rgba(255,255,255,.8); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; margin-top: .2rem; }
     .card { border: none; border-radius: .75rem; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
     .card-header { border-bottom: 1px solid #e2e8f0; background: #fff; font-weight: 700; border-radius: .75rem .75rem 0 0 !important; }
-    .table th { font-size: .77rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #475569; border-bottom: 2px solid #e2e8f0; }
+    .table th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #475569; border-bottom: 2px solid #e2e8f0; }
     .badge { font-weight: 600; font-size: .72rem; }
     .btn-upf { background: var(--upf-navy); color: #fff; }
     .btn-upf:hover { background: #0f2347; color: #fff; }
     .chart-container { position: relative; }
+    .chart-export-btn { font-size: .7rem; padding: .2rem .5rem; }
+
     @media (max-width: 768px) {
-      .sidebar { width: 0; overflow: hidden; }
+      .sidebar { width: 0; }
       .main-content { margin-left: 0; }
     }
   </style>
@@ -70,100 +148,144 @@
 </head>
 <body>
 {% if user.is_authenticated %}
-<!-- Sidebar -->
-<nav class="sidebar">
+
+<!-- ── Sidebar ─────────────────────────────────────────────────── -->
+<nav class="sidebar" id="mainSidebar">
+
   <div class="sidebar-brand">
-    <div class="brand-logo">🦅</div>
+    <img src="{% static 'img/cid_logo.jpg' %}" class="brand-logo" alt="CID Logo">
     <div class="brand-text">
       <div class="brand-title">Uganda Police</div>
-      <div class="brand-sub">Crime Analytics System</div>
+      <div class="brand-sub">UPCDAS · CID</div>
     </div>
+    <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">
+      <i class="bi bi-chevron-left" id="sidebarChevron"></i>
+    </button>
   </div>
 
   <div class="nav-section mt-2">Overview</div>
-  <a href="{% url 'analytics:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-    <i class="bi bi-speedometer2"></i> Dashboard
+  <a href="{% url 'analytics:dashboard' %}" title="Dashboard" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+    <i class="bi bi-speedometer2"></i><span class="nav-label ms-1">Dashboard</span>
   </a>
-  <a href="{% url 'analytics:crime_trends' %}" class="nav-link {% if request.resolver_match.url_name == 'crime_trends' %}active{% endif %}">
-    <i class="bi bi-graph-up-arrow"></i> Crime Trends
+  <a href="{% url 'analytics:crime_trends' %}" title="Crime Trends" class="nav-link {% if request.resolver_match.url_name == 'crime_trends' %}active{% endif %}">
+    <i class="bi bi-graph-up-arrow"></i><span class="nav-label ms-1">Crime Trends</span>
   </a>
-  <a href="{% url 'analytics:regional_stats' %}" class="nav-link {% if request.resolver_match.url_name == 'regional_stats' %}active{% endif %}">
-    <i class="bi bi-bar-chart-steps"></i> Regional Stats
+  <a href="{% url 'analytics:regional_stats' %}" title="Regional Stats" class="nav-link {% if request.resolver_match.url_name == 'regional_stats' %}active{% endif %}">
+    <i class="bi bi-bar-chart-steps"></i><span class="nav-label ms-1">Regional Stats</span>
   </a>
-  <a href="{% url 'analytics:district_stats' %}" class="nav-link {% if request.resolver_match.url_name == 'district_stats' %}active{% endif %}">
-    <i class="bi bi-diagram-3"></i> District Stats
+  <a href="{% url 'analytics:district_stats' %}" title="District Stats" class="nav-link {% if request.resolver_match.url_name == 'district_stats' %}active{% endif %}">
+    <i class="bi bi-diagram-3"></i><span class="nav-label ms-1">District Stats</span>
   </a>
 
   <div class="nav-section mt-1">Crime Records</div>
-  <a href="{% url 'crimes:case_list' %}" class="nav-link {% if 'case' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-file-earmark-text"></i> Crime Cases
+  <a href="{% url 'crimes:case_list' %}" title="Crime Cases" class="nav-link {% if 'case' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+    <i class="bi bi-file-earmark-text"></i><span class="nav-label ms-1">Crime Cases</span>
   </a>
-  <a href="{% url 'crimes:case_create' %}" class="nav-link">
-    <i class="bi bi-plus-circle"></i> New Case
+  <a href="{% url 'crimes:case_create' %}" title="New Case" class="nav-link">
+    <i class="bi bi-plus-circle"></i><span class="nav-label ms-1">New Case</span>
   </a>
-  <a href="{% url 'crimes:crime_map' %}" class="nav-link {% if request.resolver_match.url_name == 'crime_map' %}active{% endif %}">
-    <i class="bi bi-map"></i> Crime Map
+  <a href="{% url 'crimes:crime_map' %}" title="Crime Map" class="nav-link {% if request.resolver_match.url_name == 'crime_map' %}active{% endif %}">
+    <i class="bi bi-map"></i><span class="nav-label ms-1">Crime Map</span>
   </a>
-  <a href="{% url 'crimes:category_list' %}" class="nav-link {% if 'category' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-tags"></i> Categories
+  <a href="{% url 'crimes:category_list' %}" title="Categories" class="nav-link {% if 'category' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+    <i class="bi bi-tags"></i><span class="nav-label ms-1">Categories</span>
   </a>
 
   <div class="nav-section mt-1">Administration</div>
-  <a href="{% url 'core:region_list' %}" class="nav-link {% if 'region' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-geo-alt"></i> Regions
+  <a href="{% url 'core:region_list' %}" title="Regions" class="nav-link {% if 'region' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+    <i class="bi bi-geo-alt"></i><span class="nav-label ms-1">Regions</span>
   </a>
-  <a href="{% url 'core:district_list' %}" class="nav-link {% if 'district' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-building"></i> Districts
+  <a href="{% url 'core:district_list' %}" title="Districts" class="nav-link {% if 'district' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+    <i class="bi bi-building"></i><span class="nav-label ms-1">Districts</span>
   </a>
-  <a href="{% url 'core:station_list' %}" class="nav-link {% if 'station' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-house"></i> Police Stations
+  <a href="{% url 'core:station_list' %}" title="Police Stations" class="nav-link {% if 'station' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+    <i class="bi bi-house"></i><span class="nav-label ms-1">Police Stations</span>
   </a>
   {% if user.is_super_admin or user.is_national %}
-  <a href="{% url 'accounts:user_list' %}" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-people"></i> Users
+  <a href="{% url 'accounts:user_list' %}" title="Users" class="nav-link {% if 'user' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+    <i class="bi bi-people"></i><span class="nav-label ms-1">Users</span>
   </a>
   {% endif %}
 
   <div class="nav-section mt-1">Reports</div>
-  <a href="{% url 'reports:index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' and 'reports' in request.path %}active{% endif %}">
-    <i class="bi bi-file-earmark-bar-graph"></i> Generate Reports
+  <a href="{% url 'reports:index' %}" title="Generate Reports" class="nav-link {% if request.resolver_match.url_name == 'index' and 'reports' in request.path %}active{% endif %}">
+    <i class="bi bi-file-earmark-bar-graph"></i><span class="nav-label ms-1">Generate Reports</span>
   </a>
-  <a href="{% url 'reports:monthly_summary' %}" class="nav-link {% if request.resolver_match.url_name == 'monthly_summary' %}active{% endif %}">
-    <i class="bi bi-calendar3"></i> Monthly Summary
+  <a href="{% url 'reports:monthly_summary' %}" title="Monthly Summary" class="nav-link {% if request.resolver_match.url_name == 'monthly_summary' %}active{% endif %}">
+    <i class="bi bi-calendar3"></i><span class="nav-label ms-1">Monthly Summary</span>
   </a>
 
   {% if user.is_super_admin %}
   <div class="nav-section mt-1">System</div>
-  <a href="/admin/" class="nav-link">
-    <i class="bi bi-gear"></i> Admin Panel
+  <a href="/admin/" title="Admin Panel" class="nav-link">
+    <i class="bi bi-gear"></i><span class="nav-label ms-1">Admin Panel</span>
   </a>
   {% endif %}
 
-  <div class="mt-auto pb-3 px-2" style="margin-top:auto; padding-top:1rem; border-top:1px solid rgba(255,255,255,.1); margin-top:1rem;">
-    <div class="px-2 py-2 rounded" style="background:rgba(255,255,255,.07);">
-      <div class="text-white fw-600" style="font-size:.82rem;">{{ user.get_full_name|default:user.username }}</div>
-      <div style="color:var(--upf-gold); font-size:.7rem;">{{ user.get_role_display }}</div>
+  <!-- Sidebar user card -->
+  <div class="sidebar-user">
+    <div class="sidebar-user-card">
+      <div class="sidebar-user-name">{{ user.get_full_name|default:user.username }}</div>
+      <div class="sidebar-user-role">{{ user.get_role_display }}</div>
     </div>
-    <a href="{% url 'accounts:logout' %}" class="nav-link mt-1 text-danger">
-      <i class="bi bi-box-arrow-left"></i> Sign Out
+    <a href="{% url 'accounts:logout' %}" title="Sign Out" class="nav-link mt-1 text-danger">
+      <i class="bi bi-box-arrow-left"></i><span class="nav-label ms-1">Sign Out</span>
     </a>
   </div>
 </nav>
 
-<div class="main-content">
+<!-- ── Main content ──────────────────────────────────────────────── -->
+<div class="main-content" id="mainContent">
   <div class="topbar">
     <div class="topbar-title">{% block page_title %}UPCDAS{% endblock %}</div>
     <div class="d-flex align-items-center gap-3">
-      <span class="badge" style="background:var(--upf-navy);">{{ user.get_role_display }}</span>
-      {% if user.region %}<span class="text-muted small">{{ user.region.name }}</span>{% endif %}
-      {% if user.district %}<span class="text-muted small">{{ user.district.name }}</span>{% endif %}
+      {% if user.region %}<span class="badge bg-secondary">{{ user.region.name }}</span>{% endif %}
+      {% if user.district %}<span class="badge bg-secondary">{{ user.district.name }}</span>{% endif %}
+
+      <!-- User dropdown -->
+      <div class="dropdown">
+        <button class="btn btn-sm d-flex align-items-center gap-2 border-0 bg-transparent" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false" style="cursor:pointer;">
+          <div class="user-avatar">
+            {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+          </div>
+          <div class="text-start d-none d-md-block">
+            <div style="font-size:.82rem;font-weight:600;color:#1e293b;line-height:1.2;">{{ user.get_full_name|default:user.username }}</div>
+            <div style="font-size:.68rem;color:#64748b;">{{ user.get_role_display }}</div>
+          </div>
+          <i class="bi bi-chevron-down" style="font-size:.7rem;color:#64748b;"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="min-width:200px;border-radius:.6rem;">
+          <li>
+            <div class="px-3 py-2 border-bottom" style="background:#f8fafc;border-radius:.6rem .6rem 0 0;">
+              <div style="font-size:.8rem;font-weight:700;color:#1e293b;">{{ user.get_full_name|default:user.username }}</div>
+              <div style="font-size:.7rem;color:#64748b;">{{ user.get_role_display }}</div>
+            </div>
+          </li>
+          <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'accounts:profile' %}">
+            <i class="bi bi-person-circle text-primary"></i> My Profile
+          </a></li>
+          <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'accounts:password_change' %}">
+            <i class="bi bi-key text-warning"></i> Change Password
+          </a></li>
+          {% if user.is_super_admin or user.is_national %}
+          <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'accounts:user_list' %}">
+            <i class="bi bi-people text-info"></i> Manage Users
+          </a></li>
+          {% endif %}
+          <li><hr class="dropdown-divider my-1"></li>
+          <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" href="{% url 'accounts:logout' %}">
+            <i class="bi bi-box-arrow-left"></i> Sign Out
+          </a></li>
+        </ul>
+      </div>
     </div>
   </div>
 
   <div class="page-body">
     {% if messages %}
     {% for message in messages %}
-    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm mb-3" role="alert">
       {{ message }}
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
@@ -179,6 +301,73 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ── Sidebar toggle ──────────────────────────────────────────────
+function toggleSidebar() {
+  const sidebar = document.getElementById('mainSidebar');
+  const content = document.getElementById('mainContent');
+  const chevron = document.getElementById('sidebarChevron');
+  const collapsed = sidebar.classList.toggle('collapsed');
+  content.classList.toggle('sidebar-collapsed', collapsed);
+  chevron.className = collapsed ? 'bi bi-chevron-right' : 'bi bi-chevron-left';
+  localStorage.setItem('upcdas_sidebar_collapsed', collapsed ? '1' : '0');
+}
+
+// Restore sidebar state on load
+(function () {
+  if (localStorage.getItem('upcdas_sidebar_collapsed') === '1') {
+    const sidebar = document.getElementById('mainSidebar');
+    const content = document.getElementById('mainContent');
+    const chevron = document.getElementById('sidebarChevron');
+    if (sidebar) { sidebar.classList.add('collapsed'); }
+    if (content) { content.classList.add('sidebar-collapsed'); }
+    if (chevron) { chevron.className = 'bi bi-chevron-right'; }
+  }
+})();
+
+// ── Chart export helpers (global) ───────────────────────────────
+window.chartInstances = window.chartInstances || {};
+
+window.exportChartCSV = function(chartId, filename) {
+  const chart = window.chartInstances[chartId];
+  if (!chart) return;
+  const labels = chart.data.labels || [];
+  const datasets = chart.data.datasets || [];
+  let csv = 'Label,' + datasets.map(d => d.label || 'Value').join(',') + '\n';
+  labels.forEach((label, i) => {
+    csv += '"' + label + '",' + datasets.map(d => (d.data[i] ?? '')).join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = (filename || chartId) + '.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+window.exportChartPDF = function(chartId, title) {
+  const chart = window.chartInstances[chartId];
+  if (!chart) return;
+  const { jsPDF } = window.jspdf;
+  const isLandscape = chart.canvas.width > chart.canvas.height;
+  const doc = new jsPDF(isLandscape ? 'l' : 'p', 'mm', 'a4');
+  const pw = isLandscape ? 297 : 210;
+  // Header
+  doc.setFillColor(27, 58, 107);
+  doc.rect(0, 0, pw, 18, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Uganda Police Force – UPCDAS', 14, 12);
+  doc.setTextColor(27,58,107); doc.setFont('helvetica','bold'); doc.setFontSize(14);
+  doc.text(title || chartId, 14, 30);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(100,100,100);
+  doc.text('Generated: ' + new Date().toLocaleString(), 14, 37);
+  const img = chart.toBase64Image('image/png', 1);
+  const iw = isLandscape ? 265 : 180;
+  const ih = Math.round(iw * chart.canvas.height / chart.canvas.width);
+  doc.addImage(img, 'PNG', 14, 43, iw, ih);
+  doc.save((title || chartId).replace(/\s+/g,'_') + '.pdf');
+};
+</script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

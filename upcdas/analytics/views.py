@@ -1,7 +1,6 @@
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
-from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from crimes.models import CrimeCase, CrimeCategory
 from core.models import Region, District, PoliceStation
@@ -9,9 +8,19 @@ import json
 
 
 def _month_name(m):
-    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-              'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    return months[m - 1]
+    return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]
+
+
+def _scoped_qs(user):
+    """Return a CrimeCase queryset scoped to the user's role."""
+    qs = CrimeCase.objects.all()
+    if user.is_regional:
+        qs = qs.filter(region=user.region)
+    elif user.is_district:
+        qs = qs.filter(district=user.district)
+    elif user.is_station_registrar:
+        qs = qs.filter(station=user.station)
+    return qs
 
 
 @login_required
@@ -19,81 +28,49 @@ def dashboard(request):
     current_year = timezone.now().year
     current_month = timezone.now().month
     user = request.user
+    base_qs = _scoped_qs(user)
 
-    # Base queryset scoped by role
-    base_qs = CrimeCase.objects.all()
-    if user.is_regional:
-        base_qs = base_qs.filter(region=user.region)
-    elif user.is_district:
-        base_qs = base_qs.filter(district=user.district)
-    elif user.is_station_registrar:
-        base_qs = base_qs.filter(station=user.station)
-
-    total_cases = base_qs.count()
+    total_cases      = base_qs.count()
     this_month_cases = base_qs.filter(year=current_year, month=current_month).count()
-    this_year_cases = base_qs.filter(year=current_year).count()
+    this_year_cases  = base_qs.filter(year=current_year).count()
 
-    # Status counts
-    open_cases = base_qs.filter(status='open').count()
+    open_cases   = base_qs.filter(status='open').count()
     closed_cases = base_qs.filter(status='closed').count()
     active_cases = base_qs.filter(status='active').count()
-    court_cases = base_qs.filter(status='court').count()
-    arrested = base_qs.filter(suspect_arrested=True).count()
-    convicted = base_qs.filter(convicted=True).count()
+    court_cases  = base_qs.filter(status='court').count()
+    arrested     = base_qs.filter(suspect_arrested=True).count()
+    convicted    = base_qs.filter(convicted=True).count()
 
-    # Recovery rate
     recovery_rate = round((closed_cases / total_cases * 100), 1) if total_cases > 0 else 0
 
     # Monthly trend (current year)
-    monthly_data = (
-        base_qs.filter(year=current_year)
-        .values('month')
-        .annotate(count=Count('id'))
-        .order_by('month')
-    )
     monthly_labels = [_month_name(m) for m in range(1, 13)]
     monthly_counts = [0] * 12
-    for row in monthly_data:
+    for row in base_qs.filter(year=current_year).values('month').annotate(count=Count('id')).order_by('month'):
         monthly_counts[row['month'] - 1] = row['count']
 
+    # Previous year comparison
+    prev_year = current_year - 1
+    prev_counts = [0] * 12
+    for row in base_qs.filter(year=prev_year).values('month').annotate(count=Count('id')).order_by('month'):
+        prev_counts[row['month'] - 1] = row['count']
+
     # Top categories
-    top_categories = (
-        base_qs.values('category__name')
-        .annotate(count=Count('id'))
-        .order_by('-count')[:10]
-    )
+    top_categories = base_qs.values('category__name').annotate(count=Count('id')).order_by('-count')[:10]
     cat_labels = [r['category__name'] for r in top_categories]
     cat_counts = [r['count'] for r in top_categories]
 
     # By region
-    region_data = (
-        base_qs.values('region__name')
-        .annotate(count=Count('id'))
-        .order_by('-count')[:10]
-    )
+    region_data   = base_qs.values('region__name').annotate(count=Count('id')).order_by('-count')[:10]
     region_labels = [r['region__name'] or 'Unknown' for r in region_data]
     region_counts = [r['count'] for r in region_data]
 
-    # By district top 10
-    district_data = (
-        base_qs.values('district__name')
-        .annotate(count=Count('id'))
-        .order_by('-count')[:10]
-    )
-    dist_labels = [r['district__name'] or 'Unknown' for r in district_data]
-    dist_counts = [r['count'] for r in district_data]
+    # By district
+    district_data = base_qs.values('district__name').annotate(count=Count('id')).order_by('-count')[:10]
+    dist_labels   = [r['district__name'] or 'Unknown' for r in district_data]
+    dist_counts   = [r['count'] for r in district_data]
 
-    # Year comparison
-    prev_year = current_year - 1
-    prev_monthly = (
-        base_qs.filter(year=prev_year)
-        .values('month').annotate(count=Count('id')).order_by('month')
-    )
-    prev_counts = [0] * 12
-    for row in prev_monthly:
-        prev_counts[row['month'] - 1] = row['count']
-
-    # Status pie
+    # Status breakdown
     status_counts = {
         'Open': open_cases,
         'Under Investigation': active_cases,
@@ -102,54 +79,63 @@ def dashboard(request):
         'Closed': closed_cases,
     }
 
-    # Most affected region / district
-    most_region = region_data[0]['region__name'] if region_data else 'N/A'
+    most_region   = region_data[0]['region__name']   if region_data   else 'N/A'
     most_district = district_data[0]['district__name'] if district_data else 'N/A'
+    recent_cases  = base_qs.select_related('category', 'district', 'region').order_by('-created_at')[:10]
 
-    # Recent cases
-    recent_cases = base_qs.select_related('category', 'district', 'region').order_by('-created_at')[:10]
-
-    context = {
-        'total_cases': total_cases,
-        'this_month_cases': this_month_cases,
-        'this_year_cases': this_year_cases,
-        'open_cases': open_cases,
-        'closed_cases': closed_cases,
-        'active_cases': active_cases,
-        'court_cases': court_cases,
-        'arrested': arrested,
-        'convicted': convicted,
-        'recovery_rate': recovery_rate,
-        'most_region': most_region,
-        'most_district': most_district,
-        'current_year': current_year,
-        'prev_year': prev_year,
-        # Chart data
+    return render(request, 'analytics/dashboard.html', {
+        'total_cases': total_cases, 'this_month_cases': this_month_cases,
+        'this_year_cases': this_year_cases, 'open_cases': open_cases,
+        'closed_cases': closed_cases, 'active_cases': active_cases,
+        'court_cases': court_cases, 'arrested': arrested,
+        'convicted': convicted, 'recovery_rate': recovery_rate,
+        'most_region': most_region, 'most_district': most_district,
+        'current_year': current_year, 'prev_year': prev_year,
         'monthly_labels': json.dumps(monthly_labels),
         'monthly_counts': json.dumps(monthly_counts),
-        'prev_counts': json.dumps(prev_counts),
-        'cat_labels': json.dumps(cat_labels),
-        'cat_counts': json.dumps(cat_counts),
-        'region_labels': json.dumps(region_labels),
-        'region_counts': json.dumps(region_counts),
-        'dist_labels': json.dumps(dist_labels),
-        'dist_counts': json.dumps(dist_counts),
-        'status_labels': json.dumps(list(status_counts.keys())),
-        'status_counts': json.dumps(list(status_counts.values())),
+        'prev_counts':    json.dumps(prev_counts),
+        'cat_labels':     json.dumps(cat_labels),
+        'cat_counts':     json.dumps(cat_counts),
+        'region_labels':  json.dumps(region_labels),
+        'region_counts':  json.dumps(region_counts),
+        'dist_labels':    json.dumps(dist_labels),
+        'dist_counts':    json.dumps(dist_counts),
+        'status_labels':  json.dumps(list(status_counts.keys())),
+        'status_counts':  json.dumps(list(status_counts.values())),
         'recent_cases': recent_cases,
-    }
-    return render(request, 'analytics/dashboard.html', context)
+    })
 
 
 @login_required
 def regional_stats(request):
-    regions = Region.objects.annotate(case_count=Count('crime_cases')).order_by('-case_count')
+    user = request.user
     current_year = timezone.now().year
 
+    # Scope regions based on role
+    if user.is_regional:
+        if not user.region:
+            regions_qs = Region.objects.none()
+        else:
+            regions_qs = Region.objects.filter(pk=user.region_id)
+    elif user.is_district:
+        if not user.district:
+            regions_qs = Region.objects.none()
+        else:
+            regions_qs = Region.objects.filter(pk=user.district.region_id)
+    elif user.is_station_registrar:
+        if not user.station:
+            regions_qs = Region.objects.none()
+        else:
+            regions_qs = Region.objects.filter(pk=user.station.region_id)
+    else:
+        regions_qs = Region.objects.all()
+
+    base_qs = _scoped_qs(user)
     region_yearly = []
-    for region in regions:
+    for region in regions_qs:
+        case_total = base_qs.filter(region=region).count()
         monthly = (
-            CrimeCase.objects.filter(region=region, year=current_year)
+            base_qs.filter(region=region, year=current_year)
             .values('month').annotate(count=Count('id')).order_by('month')
         )
         counts = [0] * 12
@@ -157,9 +143,12 @@ def regional_stats(request):
             counts[row['month'] - 1] = row['count']
         region_yearly.append({
             'region': region,
-            'total': region.case_count,
+            'total': case_total,
             'monthly_counts': counts,
         })
+
+    # Sort by total descending
+    region_yearly.sort(key=lambda x: x['total'], reverse=True)
 
     return render(request, 'analytics/regional_stats.html', {
         'region_yearly': region_yearly,
@@ -170,49 +159,77 @@ def regional_stats(request):
 
 @login_required
 def district_stats(request):
+    user = request.user
     region_id = request.GET.get('region')
-    districts = District.objects.annotate(case_count=Count('crime_cases')).order_by('-case_count')
-    if region_id:
-        districts = districts.filter(region_id=region_id)
     current_year = timezone.now().year
 
+    base_qs = _scoped_qs(user)
+
+    # Scope districts based on role
+    if user.is_regional:
+        districts = District.objects.filter(region=user.region)
+    elif user.is_district:
+        districts = District.objects.filter(pk=user.district_id)
+    elif user.is_station_registrar:
+        districts = District.objects.filter(pk=user.station.district_id) if user.station else District.objects.none()
+    else:
+        districts = District.objects.all()
+        if region_id:
+            districts = districts.filter(region_id=region_id)
+
+    # Annotate with case counts from scoped queryset
+    district_ids = list(districts.values_list('id', flat=True))
+    case_counts_map = dict(
+        base_qs.filter(district_id__in=district_ids)
+        .values('district_id')
+        .annotate(count=Count('id'))
+        .values_list('district_id', 'count')
+    )
+    district_list = []
+    for d in districts.select_related('region')[:20]:
+        district_list.append({
+            'district': d,
+            'case_count': case_counts_map.get(d.id, 0),
+        })
+    district_list.sort(key=lambda x: x['case_count'], reverse=True)
+
     return render(request, 'analytics/district_stats.html', {
-        'districts': districts[:20],
-        'regions': Region.objects.all(),
+        'district_list': district_list,
+        'regions': Region.objects.all() if (user.is_super_admin or user.is_national) else Region.objects.none(),
         'current_year': current_year,
     })
 
 
 @login_required
 def crime_trends(request):
-    """Year-over-year crime trend analysis."""
-    years = CrimeCase.objects.values_list('year', flat=True).distinct().order_by('year')
+    user = request.user
+    base_qs = _scoped_qs(user)
+
     categories = CrimeCategory.objects.filter(is_active=True)
     selected_category = request.GET.get('category')
     current_year = timezone.now().year
 
-    qs = CrimeCase.objects.all()
+    qs = base_qs
     if selected_category:
         qs = qs.filter(category_id=selected_category)
 
+    years = qs.values_list('year', flat=True).distinct().order_by('year')
+
     trend_data = []
     for year in years:
-        year_data = {'year': year, 'total': qs.filter(year=year).count()}
-        monthly = qs.filter(year=year).values('month').annotate(count=Count('id')).order_by('month')
+        year_qs = qs.filter(year=year)
+        year_data = {'year': year, 'total': year_qs.count()}
+        monthly = year_qs.values('month').annotate(count=Count('id')).order_by('month')
         counts = [0] * 12
         for row in monthly:
             counts[row['month'] - 1] = row['count']
         year_data['monthly'] = counts
         trend_data.append(year_data)
 
-    # Calculate percentage changes
     for i in range(1, len(trend_data)):
         prev = trend_data[i - 1]['total']
         curr = trend_data[i]['total']
-        if prev > 0:
-            trend_data[i]['change'] = round(((curr - prev) / prev) * 100, 1)
-        else:
-            trend_data[i]['change'] = 0
+        trend_data[i]['change'] = round(((curr - prev) / prev) * 100, 1) if prev > 0 else 0
 
     return render(request, 'analytics/crime_trends.html', {
         'trend_data': trend_data,

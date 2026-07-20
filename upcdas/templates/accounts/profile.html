@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}My Profile – UPCDAS{% endblock %}
+{% block page_title %}Officer Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Profile card -->
+  <div class="col-lg-4">
+    <div class="card text-center" style="border-radius:.9rem; overflow:hidden;">
+      <div style="background:linear-gradient(135deg,#1B3A6B,#2c5282); padding:2rem 1rem 1rem;">
+        <div style="width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.15);
+                    display:flex;align-items:center;justify-content:center;
+                    margin:0 auto .75rem;font-size:2rem;font-weight:800;color:#fff;
+                    border:3px solid rgba(240,165,0,.6);">
+          {{ profile_user.first_name|slice:":1"|upper }}{{ profile_user.last_name|slice:":1"|upper }}
+        </div>
+        <div style="color:#fff;font-size:1.1rem;font-weight:700;">{{ profile_user.get_full_name|default:profile_user.username }}</div>
+        <span class="badge mt-1" style="background:var(--upf-gold);color:#1B3A6B;font-size:.75rem;">
+          {{ profile_user.get_role_display }}
+        </span>
+      </div>
+      <div class="card-body py-3">
+        {% if profile_user.rank %}
+        <p class="mb-1 text-muted small"><i class="bi bi-award me-1"></i>{{ profile_user.rank }}</p>
+        {% endif %}
+        {% if profile_user.badge_number %}
+        <p class="mb-1 text-muted small"><i class="bi bi-shield me-1"></i>Badge: {{ profile_user.badge_number }}</p>
+        {% endif %}
+        {% if profile_user.phone %}
+        <p class="mb-1 text-muted small"><i class="bi bi-telephone me-1"></i>{{ profile_user.phone }}</p>
+        {% endif %}
+        <hr class="my-2">
+        <div class="d-grid gap-2">
+          <a href="{% url 'accounts:password_change' %}" class="btn btn-warning btn-sm">
+            <i class="bi bi-key me-1"></i> Change Password
+          </a>
+          {% if user.is_super_admin or user.pk == profile_user.pk %}
+          <a href="{% url 'accounts:user_edit' profile_user.pk %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i> Edit Profile
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Details card -->
+  <div class="col-lg-8">
+    <div class="card" style="border-radius:.9rem;">
+      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;border-radius:.9rem .9rem 0 0;">
+        <i class="bi bi-person-lines-fill me-2"></i>Account Information
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Full Name</label>
+            <div class="fw-semibold">{{ profile_user.get_full_name|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Username</label>
+            <div class="fw-semibold"><code>{{ profile_user.username }}</code></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Email</label>
+            <div>{{ profile_user.email|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Role</label>
+            <div><span class="badge" style="background:#1B3A6B;">{{ profile_user.get_role_display }}</span></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Badge Number</label>
+            <div>{{ profile_user.badge_number|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Rank</label>
+            <div>{{ profile_user.rank|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Phone</label>
+            <div>{{ profile_user.phone|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Date Joined Force</label>
+            <div>{{ profile_user.date_joined_force|date:"d M Y"|default:"—" }}</div>
+          </div>
+        </div>
+
+        <hr class="my-3">
+        <h6 class="fw-bold text-muted mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;">
+          <i class="bi bi-geo-alt me-1"></i>Assignment
+        </h6>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label text-muted small fw-bold text-uppercase">Region</label>
+            <div>
+              {% if profile_user.region %}
+              <span class="badge bg-primary">{{ profile_user.region.name }}</span>
+              {% else %}—{% endif %}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label text-muted small fw-bold text-uppercase">District</label>
+            <div>
+              {% if profile_user.district %}
+              <span class="badge bg-info text-dark">{{ profile_user.district.name }}</span>
+              {% else %}—{% endif %}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label text-muted small fw-bold text-uppercase">Station</label>
+            <div>
+              {% if profile_user.station %}
+              <span class="badge bg-secondary">{{ profile_user.station.name }}</span>
+              {% else %}—{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-3">
+        <h6 class="fw-bold text-muted mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;">
+          <i class="bi bi-shield-lock me-1"></i>Security
+        </h6>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Last Login</label>
+            <div>{{ profile_user.last_login|date:"d M Y, H:i"|default:"Never" }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small fw-bold text-uppercase">Account Status</label>
+            <div>
+              {% if profile_user.is_active %}
+              <span class="badge bg-success">Active</span>
+              {% else %}
+              <span class="badge bg-danger">Inactive</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -2,6 +2,8 @@
 {% block title %}District Statistics – UPCDAS{% endblock %}
 {% block page_title %}District Crime Statistics{% endblock %}
 {% block content %}
+
+{% if regions %}
 <div class="d-flex gap-2 mb-3">
   <form method="get" class="d-flex gap-2">
     <select name="region" class="form-select form-select-sm" style="width:220px;">
@@ -11,26 +13,83 @@
     <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
   </form>
 </div>
-<div class="card">
-  <div class="card-header py-3"><i class="bi bi-building me-2"></i>Top Districts by Cases ({{ current_year }})</div>
-  <div class="card-body" style="height:400px;">
-    <canvas id="distChart"></canvas>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-building me-2" style="color:#1B3A6B;"></i>Top Districts by Cases ({{ current_year }})</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('distChart','district_stats_{{ current_year }}')">
+            <i class="bi bi-filetype-csv"></i> CSV
+          </button>
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('distChart','District Crime Statistics {{ current_year }}')">
+            <i class="bi bi-filetype-pdf"></i> PDF
+          </button>
+        </div>
+      </div>
+      <div class="card-body" style="height:420px;">
+        <canvas id="distChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header py-3"><i class="bi bi-table me-2" style="color:#1B3A6B;"></i>District Case Summary</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr><th>#</th><th>District</th><th>Region</th><th>Total Cases</th><th>Share</th></tr>
+            </thead>
+            <tbody>
+              {% with total=district_list|length %}
+              {% for item in district_list %}
+              <tr>
+                <td class="text-muted">{{ forloop.counter }}</td>
+                <td class="fw-semibold">{{ item.district.name }}</td>
+                <td>{{ item.district.region.name|default:"—" }}</td>
+                <td>{{ item.case_count }}</td>
+                <td style="min-width:120px;">
+                  {% if item.case_count and district_list.0.case_count %}
+                  <div class="progress" style="height:6px;">
+                    <div class="progress-bar" style="width:{% widthratio item.case_count district_list.0.case_count 100 %}%;background:#1B3A6B;"></div>
+                  </div>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No district data available.</td></tr>
+              {% endfor %}
+              {% endwith %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}
+
 {% block extra_js %}
 <script>
-new Chart(document.getElementById('distChart'), {
+const distLabels = [{% for item in district_list %}"{{ item.district.name }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const distData   = [{% for item in district_list %}{{ item.case_count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const chart = new Chart(document.getElementById('distChart'), {
   type: 'bar',
   data: {
-    labels: [{% for d in districts %}"{{ d.name }}"{% if not forloop.last %},{% endif %}{% endfor %}],
-    datasets: [{
-      label: 'Cases',
-      data: [{% for d in districts %}{{ d.case_count }}{% if not forloop.last %},{% endif %}{% endfor %}],
-      backgroundColor: 'rgba(192,57,43,.75)', borderRadius: 4
-    }]
+    labels: distLabels,
+    datasets: [{ label: 'Cases', data: distData, backgroundColor: 'rgba(27,58,107,.78)', borderRadius: 5 }]
   },
-  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+  }
 });
+window.chartInstances['distChart'] = chart;
 </script>
 {% endblock %}

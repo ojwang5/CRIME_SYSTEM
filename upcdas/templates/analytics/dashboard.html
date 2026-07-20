@@ -1,14 +1,10 @@
 {% extends 'base.html' %}
 
 {% block title %}Dashboard – UPCDAS{% endblock %}
-{% block page_title %}National Crime Dashboard{% endblock %}
-
-{% block extra_head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-{% endblock %}
+{% block page_title %}Crime Dashboard{% endblock %}
 
 {% block content %}
-<!-- ── Stats Row ─────────────────────────────────────────────────────── -->
+<!-- ── Stats Row ─────────────────────────────────────────── -->
 <div class="row g-3 mb-4">
   {% include 'partials/stat_card.html' with value=total_cases label="Total Cases" icon="bi-archive-fill" bg="#1B3A6B" icon_bg="rgba(255,255,255,.15)" %}
   {% include 'partials/stat_card.html' with value=this_month_cases label="This Month" icon="bi-calendar-check" bg="#0ea5e9" icon_bg="rgba(255,255,255,.2)" %}
@@ -20,10 +16,11 @@
   {% include 'partials/stat_card.html' with value=recovery_rate|stringformat:"s"|add:"%" label="Recovery Rate" icon="bi-shield-fill-check" bg="#14b8a6" icon_bg="rgba(255,255,255,.2)" %}
 </div>
 
-<!-- ── Alert Callouts ──────────────────────────────────────────────── -->
+<!-- ── Alert callouts ────────────────────────────────────── -->
 <div class="row g-3 mb-4">
   <div class="col-md-6">
-    <div class="alert mb-0 d-flex align-items-center gap-3 shadow-sm" style="background:#fff3cd;border-left:4px solid #f59e0b;border-radius:.75rem;">
+    <div class="alert mb-0 d-flex align-items-center gap-3 shadow-sm"
+         style="background:#fff3cd;border-left:4px solid #f59e0b;border-radius:.75rem;">
       <i class="bi bi-geo-alt-fill fs-4" style="color:#f59e0b;"></i>
       <div>
         <div class="fw-bold small" style="color:#92400e;">Most Affected Region</div>
@@ -32,7 +29,8 @@
     </div>
   </div>
   <div class="col-md-6">
-    <div class="alert mb-0 d-flex align-items-center gap-3 shadow-sm" style="background:#fee2e2;border-left:4px solid #ef4444;border-radius:.75rem;">
+    <div class="alert mb-0 d-flex align-items-center gap-3 shadow-sm"
+         style="background:#fee2e2;border-left:4px solid #ef4444;border-radius:.75rem;">
       <i class="bi bi-building-fill-exclamation fs-4" style="color:#ef4444;"></i>
       <div>
         <div class="fw-bold small" style="color:#7f1d1d;">Most Affected District</div>
@@ -42,73 +40,109 @@
   </div>
 </div>
 
-<!-- ── Charts Row 1 ────────────────────────────────────────────────── -->
+<!-- ── Charts Row 1 ──────────────────────────────────────── -->
 <div class="row g-3 mb-4">
   <div class="col-lg-8">
     <div class="card h-100">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-graph-up me-2" style="color:#1B3A6B;"></i>Monthly Crime Trend — {{ current_year }} vs {{ prev_year }}</span>
+        <span><i class="bi bi-graph-up me-2" style="color:#1B3A6B;"></i>Monthly Trend — {{ current_year }} vs {{ prev_year }}</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('monthlyChart','monthly_trend_{{ current_year }}')">
+            <i class="bi bi-filetype-csv"></i> CSV
+          </button>
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('monthlyChart','Monthly Crime Trend {{ current_year }}')">
+            <i class="bi bi-filetype-pdf"></i> PDF
+          </button>
+        </div>
       </div>
       <div class="card-body">
-        <div class="chart-container" style="height:280px;">
-          <canvas id="monthlyChart"></canvas>
-        </div>
+        <div class="chart-container" style="height:280px;"><canvas id="monthlyChart"></canvas></div>
       </div>
     </div>
   </div>
   <div class="col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-3">
-        <i class="bi bi-pie-chart me-2" style="color:#1B3A6B;"></i>Case Status
+      <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-pie-chart me-2" style="color:#1B3A6B;"></i>Case Status</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('statusChart','case_status')">
+            <i class="bi bi-filetype-csv"></i> CSV
+          </button>
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('statusChart','Case Status Distribution')">
+            <i class="bi bi-filetype-pdf"></i> PDF
+          </button>
+        </div>
       </div>
       <div class="card-body d-flex align-items-center">
-        <div class="chart-container w-100" style="height:260px;">
-          <canvas id="statusChart"></canvas>
-        </div>
+        <div class="chart-container w-100" style="height:260px;"><canvas id="statusChart"></canvas></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ── Charts Row 2 ────────────────────────────────────────────────── -->
+<!-- ── Charts Row 2 ──────────────────────────────────────── -->
 <div class="row g-3 mb-4">
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header py-3"><i class="bi bi-bar-chart me-2" style="color:#1B3A6B;"></i>Top Crime Categories</div>
-      <div class="card-body">
-        <div class="chart-container" style="height:260px;">
-          <canvas id="categoryChart"></canvas>
+      <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-bar-chart me-2" style="color:#1B3A6B;"></i>Top Crime Categories</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('categoryChart','crime_categories')">
+            <i class="bi bi-filetype-csv"></i> CSV
+          </button>
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('categoryChart','Top Crime Categories')">
+            <i class="bi bi-filetype-pdf"></i> PDF
+          </button>
         </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:260px;"><canvas id="categoryChart"></canvas></div>
       </div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header py-3"><i class="bi bi-map me-2" style="color:#1B3A6B;"></i>Cases by Region</div>
-      <div class="card-body">
-        <div class="chart-container" style="height:260px;">
-          <canvas id="regionChart"></canvas>
+      <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-map me-2" style="color:#1B3A6B;"></i>Cases by Region</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('regionChart','cases_by_region')">
+            <i class="bi bi-filetype-csv"></i> CSV
+          </button>
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('regionChart','Cases by Region')">
+            <i class="bi bi-filetype-pdf"></i> PDF
+          </button>
         </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:260px;"><canvas id="regionChart"></canvas></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ── Districts Bar ──────────────────────────────────────────────── -->
+<!-- ── Districts Bar ─────────────────────────────────────── -->
 <div class="row g-3 mb-4">
   <div class="col-12">
     <div class="card">
-      <div class="card-header py-3"><i class="bi bi-building me-2" style="color:#1B3A6B;"></i>Top Districts by Case Count</div>
-      <div class="card-body">
-        <div class="chart-container" style="height:220px;">
-          <canvas id="districtChart"></canvas>
+      <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-building me-2" style="color:#1B3A6B;"></i>Top Districts by Case Count</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('districtChart','top_districts')">
+            <i class="bi bi-filetype-csv"></i> CSV
+          </button>
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('districtChart','Top Districts by Case Count')">
+            <i class="bi bi-filetype-pdf"></i> PDF
+          </button>
         </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:220px;"><canvas id="districtChart"></canvas></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ── Recent Cases ──────────────────────────────────────────────── -->
+<!-- ── Recent Cases ──────────────────────────────────────── -->
 <div class="card">
   <div class="card-header py-3 d-flex align-items-center justify-content-between">
     <span><i class="bi bi-clock-history me-2" style="color:#1B3A6B;"></i>Recent Crime Cases</span>
@@ -131,9 +165,7 @@
             <td>{{ case.district.name }}</td>
             <td>{{ case.region.name }}</td>
             <td>{{ case.date_reported }}</td>
-            <td>
-              <span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span>
-            </td>
+            <td><span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span></td>
           </tr>
           {% empty %}
           <tr><td colspan="6" class="text-center text-muted py-4">No cases recorded yet.</td></tr>
@@ -149,57 +181,83 @@
 <script>
 const COLORS = ['#1B3A6B','#C0392B','#F0A500','#10b981','#8b5cf6','#0ea5e9','#f59e0b','#ef4444','#14b8a6','#6366f1'];
 
+function mkChart(id, config) {
+  const chart = new Chart(document.getElementById(id), config);
+  window.chartInstances[id] = chart;
+  return chart;
+}
+
 // Monthly trend
-new Chart(document.getElementById('monthlyChart'), {
+mkChart('monthlyChart', {
   type: 'bar',
   data: {
     labels: {{ monthly_labels|safe }},
     datasets: [
       { label: '{{ current_year }}', data: {{ monthly_counts|safe }}, backgroundColor: 'rgba(27,58,107,.8)', borderRadius: 4 },
-      { label: '{{ prev_year }}', data: {{ prev_counts|safe }}, backgroundColor: 'rgba(240,165,0,.5)', borderRadius: 4, type: 'line', borderColor: '#F0A500', fill: false, tension: .3 }
+      { label: '{{ prev_year }}', data: {{ prev_counts|safe }}, backgroundColor: 'rgba(240,165,0,.5)',
+        borderColor: '#F0A500', type: 'line', fill: false, tension: .35, borderWidth: 2, pointRadius: 3 }
     ]
   },
-  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } } } }
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+  }
 });
 
-// Status pie
-new Chart(document.getElementById('statusChart'), {
+// Status doughnut
+mkChart('statusChart', {
   type: 'doughnut',
   data: {
     labels: {{ status_labels|safe }},
     datasets: [{ data: {{ status_counts|safe }}, backgroundColor: ['#ef4444','#f59e0b','#0ea5e9','#8b5cf6','#10b981'], borderWidth: 2 }]
   },
-  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }, cutout: '65%' }
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+    cutout: '65%'
+  }
 });
 
-// Category
-new Chart(document.getElementById('categoryChart'), {
+// Top categories (horizontal bar)
+mkChart('categoryChart', {
   type: 'bar',
   data: {
     labels: {{ cat_labels|safe }},
     datasets: [{ label: 'Cases', data: {{ cat_counts|safe }}, backgroundColor: COLORS, borderRadius: 4 }]
   },
-  options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true } }
+  }
 });
 
-// Region
-new Chart(document.getElementById('regionChart'), {
+// Cases by region
+mkChart('regionChart', {
   type: 'doughnut',
   data: {
     labels: {{ region_labels|safe }},
     datasets: [{ data: {{ region_counts|safe }}, backgroundColor: COLORS, borderWidth: 2 }]
   },
-  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font: { size: 11 } } } } }
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'right', labels: { font: { size: 11 } } } }
+  }
 });
 
-// Districts
-new Chart(document.getElementById('districtChart'), {
+// Top districts
+mkChart('districtChart', {
   type: 'bar',
   data: {
     labels: {{ dist_labels|safe }},
     datasets: [{ label: 'Cases', data: {{ dist_counts|safe }}, backgroundColor: 'rgba(192,57,43,.75)', borderRadius: 4 }]
   },
-  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } } } }
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+  }
 });
 </script>
 {% endblock %}
