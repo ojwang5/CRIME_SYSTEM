@@ -30,34 +30,22 @@
     }
     .sidebar.collapsed { width: var(--sidebar-cw); }
 
-    /* Brand */
-    .sidebar-brand {
-      padding: .8rem 1rem .8rem 1.1rem;
-      border-bottom: 1px solid rgba(255,255,255,.12);
-      display: flex; align-items: center; gap: .65rem;
-      position: relative; min-height: 68px; flex-shrink: 0;
+    /* Collapse toggle row */
+    .sidebar-top-toggle {
+      display: flex; align-items: center; justify-content: flex-end;
+      padding: .5rem .6rem .3rem;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+      flex-shrink: 0;
     }
-    .brand-logo {
-      width: 40px; height: 40px; border-radius: 50%;
-      object-fit: cover; flex-shrink: 0;
-      border: 2px solid var(--upf-gold);
-    }
-    .brand-text { overflow: hidden; white-space: nowrap; transition: opacity .2s; }
-    .sidebar.collapsed .brand-text { opacity: 0; width: 0; pointer-events: none; }
-    .brand-title { color: #fff; font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
-    .brand-sub   { color: var(--upf-gold); font-size: .62rem; font-weight: 600; }
-
-    /* Collapse toggle */
-    .sidebar-toggle {
-      position: absolute; right: -13px; top: 50%; transform: translateY(-50%);
-      width: 26px; height: 26px; border-radius: 50%;
-      background: #fff; border: 2px solid var(--upf-navy);
+    .sb-toggle-btn {
+      width: 30px; height: 30px; border-radius: .35rem;
+      background: rgba(255,255,255,.08); border: none;
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; z-index: 1010; font-size: .72rem;
-      color: var(--upf-navy); box-shadow: 0 2px 6px rgba(0,0,0,.2);
-      transition: background .15s;
+      cursor: pointer; font-size: .8rem; color: rgba(255,255,255,.7);
+      transition: background .15s, color .15s;
     }
-    .sidebar-toggle:hover { background: var(--upf-gold); }
+    .sb-toggle-btn:hover { background: var(--upf-gold); color: var(--upf-dark); }
+    .sidebar.collapsed .sb-toggle-btn { justify-content: center; }
 
     /* Section labels */
     .nav-section {
@@ -194,18 +182,14 @@
 <!-- ══ SIDEBAR ════════════════════════════════════════════════════ -->
 <nav class="sidebar" id="mainSidebar">
 
-  <div class="sidebar-brand">
-    <img src="{% static 'img/cid_logo.jpg' %}" class="brand-logo" alt="Uganda Police Crest">
-    <div class="brand-text">
-      <div class="brand-title">Uganda Police Force</div>
-      <div class="brand-sub">UPCDAS · CID</div>
-    </div>
-    <button class="sidebar-toggle" onclick="toggleSidebar()" title="Collapse sidebar">
+  <!-- Collapse toggle at top of nav -->
+  <div class="sidebar-top-toggle">
+    <button class="sb-toggle-btn" onclick="toggleSidebar()" title="Toggle sidebar">
       <i class="bi bi-chevron-left" id="sidebarChevron"></i>
     </button>
   </div>
 
-  <div class="nav-section mt-2">Overview</div>
+  <div class="nav-section">Overview</div>
   <a href="{% url 'analytics:dashboard' %}" title="Dashboard"
      class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
     <i class="bi bi-speedometer2"></i><span class="nav-label ms-1">Dashboard</span>
