@@ -92,14 +92,14 @@
     .topbar {
       background: var(--upf-navy);
       border-bottom: 3px solid var(--upf-gold);
-      padding: 0 1.5rem;
+      padding: 0 1.5rem 0 0;   /* flush left – brand sits right at sidebar edge */
       display: flex; align-items: center; justify-content: space-between;
       position: sticky; top: 0; z-index: 999; min-height: 60px;
       box-shadow: 0 2px 14px rgba(0,0,0,.28);
     }
 
-    /* Left: org identity */
-    .topbar-brand { display: flex; align-items: center; gap: .8rem; }
+    /* Left: org identity – no extra left gap */
+    .topbar-brand { display: flex; align-items: center; gap: .8rem; padding-left: 0; }
     .topbar-crest {
       width: 44px; height: 44px; border-radius: 50%;
       border: 2px solid var(--upf-gold);
