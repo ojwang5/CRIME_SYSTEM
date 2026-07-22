@@ -28,7 +28,15 @@
       transition: width .25s ease;
       display: flex; flex-direction: column;
       padding-top: 60px; /* space for fixed topbar */
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212,160,23,.45) transparent;
     }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb {
+      background: rgba(212,160,23,.45); border-radius: 4px;
+    }
+    .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(212,160,23,.8); }
     .sidebar.collapsed { width: var(--sidebar-cw); }
 
     /* Collapse toggle row */
@@ -199,41 +207,53 @@
      class="nav-link {% if request.resolver_match.url_name == 'crime_trends' %}active{% endif %}">
     <i class="bi bi-graph-up-arrow"></i><span class="nav-label ms-1">Crime Trends</span>
   </a>
+  {% if user.is_super_admin or user.is_national or user.is_regional %}
   <a href="{% url 'analytics:regional_stats' %}" title="Regional Stats"
      class="nav-link {% if request.resolver_match.url_name == 'regional_stats' %}active{% endif %}">
     <i class="bi bi-bar-chart-steps"></i><span class="nav-label ms-1">Regional Stats</span>
   </a>
+  {% endif %}
+  {% if user.is_super_admin or user.is_national or user.is_regional or user.is_district %}
   <a href="{% url 'analytics:district_stats' %}" title="District Stats"
      class="nav-link {% if request.resolver_match.url_name == 'district_stats' %}active{% endif %}">
     <i class="bi bi-diagram-3"></i><span class="nav-label ms-1">District Stats</span>
   </a>
+  {% endif %}
 
   <div class="nav-section mt-1">Crime Records</div>
   <a href="{% url 'crimes:case_list' %}" title="Crime Cases"
      class="nav-link {% if 'case' in request.resolver_match.url_name|default:'' %}active{% endif %}">
     <i class="bi bi-file-earmark-text"></i><span class="nav-label ms-1">Crime Cases</span>
   </a>
+  {% if user.can_enter_crime %}
   <a href="{% url 'crimes:case_create' %}" title="New Case" class="nav-link">
     <i class="bi bi-plus-circle"></i><span class="nav-label ms-1">New Case</span>
   </a>
+  {% endif %}
   <a href="{% url 'crimes:crime_map' %}" title="Crime Map"
      class="nav-link {% if request.resolver_match.url_name == 'crime_map' %}active{% endif %}">
     <i class="bi bi-map"></i><span class="nav-label ms-1">Crime Map</span>
   </a>
+  {% if user.is_super_admin or user.is_national or user.is_regional %}
   <a href="{% url 'crimes:category_list' %}" title="Categories"
      class="nav-link {% if 'category' in request.resolver_match.url_name|default:'' %}active{% endif %}">
     <i class="bi bi-tags"></i><span class="nav-label ms-1">Categories</span>
   </a>
+  {% endif %}
 
   <div class="nav-section mt-1">Administration</div>
+  {% if user.is_super_admin or user.is_national %}
   <a href="{% url 'core:region_list' %}" title="Regions"
      class="nav-link {% if 'region' in request.resolver_match.url_name|default:'' %}active{% endif %}">
     <i class="bi bi-geo-alt"></i><span class="nav-label ms-1">Regions</span>
   </a>
+  {% endif %}
+  {% if user.is_super_admin or user.is_national or user.is_regional or user.is_district %}
   <a href="{% url 'core:district_list' %}" title="Districts"
      class="nav-link {% if 'district' in request.resolver_match.url_name|default:'' %}active{% endif %}">
     <i class="bi bi-building"></i><span class="nav-label ms-1">Districts</span>
   </a>
+  {% endif %}
   <a href="{% url 'core:station_list' %}" title="Police Stations"
      class="nav-link {% if 'station' in request.resolver_match.url_name|default:'' %}active{% endif %}">
     <i class="bi bi-house"></i><span class="nav-label ms-1">Police Stations</span>

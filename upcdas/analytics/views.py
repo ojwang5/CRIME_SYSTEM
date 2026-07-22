@@ -1,5 +1,6 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.db.models import Count, Q
 from django.utils import timezone
 from crimes.models import CrimeCase, CrimeCategory
@@ -109,6 +110,12 @@ def dashboard(request):
 @login_required
 def regional_stats(request):
     user = request.user
+
+    # District officers and station registrars have no access to regional stats
+    if user.is_district or user.is_station_registrar:
+        messages.error(request, "You do not have permission to view regional statistics.")
+        return redirect('analytics:dashboard')
+
     current_year = timezone.now().year
 
     # Scope regions based on role
