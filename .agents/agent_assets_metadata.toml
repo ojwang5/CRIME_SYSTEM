@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "K4htl7L6cfMBl_6XjZmtr"
+uri = "file://UPCDAS_DOCUMENTATION.md"
+type = "text"
+title = "UPCDAS System Documentation"
