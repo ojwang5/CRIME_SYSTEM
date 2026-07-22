@@ -27,6 +27,7 @@
       overflow-y: auto; overflow-x: hidden;
       transition: width .25s ease;
       display: flex; flex-direction: column;
+      padding-top: 60px; /* space for fixed topbar */
     }
     .sidebar.collapsed { width: var(--sidebar-cw); }
 
@@ -85,16 +86,16 @@
     .sidebar.collapsed .sidebar-user-card { display: none; }
 
     /* ══ MAIN CONTENT ═══════════════════════════════════════════ */
-    .main-content { margin-left: var(--sidebar-w); min-height: 100vh; transition: margin-left .25s ease; }
+    .main-content { margin-left: var(--sidebar-w); min-height: 100vh; transition: margin-left .25s ease; padding-top: 60px; /* space for fixed topbar */ }
     .main-content.sidebar-collapsed { margin-left: var(--sidebar-cw); }
 
     /* ══ TOPBAR ═════════════════════════════════════════════════ */
     .topbar {
       background: var(--upf-navy);
       border-bottom: 3px solid var(--upf-gold);
-      padding: 0 1.5rem 0 0;   /* flush left – brand sits right at sidebar edge */
+      padding: 0 1.5rem;
       display: flex; align-items: center; justify-content: space-between;
-      position: sticky; top: 0; z-index: 999; min-height: 60px;
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1001; min-height: 60px;
       box-shadow: 0 2px 14px rgba(0,0,0,.28);
     }
 
@@ -273,11 +274,8 @@
   </div>
 </nav>
 
-<!-- ══ MAIN CONTENT ═══════════════════════════════════════════════ -->
-<div class="main-content" id="mainContent">
-
-  <!-- ── Topbar ── -->
-  <header class="topbar">
+<!-- ══ TOPBAR (full-width, fixed above everything) ════════════════ -->
+<header class="topbar">
     <!-- Left: org identity (matches reference header image) -->
     <div class="topbar-brand">
       <img src="{% static 'img/cid_logo.jpg' %}" class="topbar-crest" alt="UPF Crest">
@@ -333,8 +331,10 @@
 
       <a href="{% url 'accounts:logout' %}" class="topbar-signout">Sign out</a>
     </div>
-  </header>
+</header>
 
+<!-- ══ MAIN CONTENT ═══════════════════════════════════════════════ -->
+<div class="main-content" id="mainContent">
   <!-- ── Page content ── -->
   <div class="page-body">
     {% if messages %}
