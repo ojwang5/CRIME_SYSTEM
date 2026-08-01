@@ -104,6 +104,25 @@ class EvidenceForm(forms.ModelForm):
         )
 
 
+class OffenceForm(forms.ModelForm):
+    class Meta:
+        model = Offence
+        fields = ['category', 'name', 'penal_code', 'description']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = FormHelper()
+        self.helper.layout = Layout(
+            Row(Column('category', css_class='col-md-6'), Column('penal_code', css_class='col-md-6')),
+            'name',
+            'description',
+            Submit('submit', 'Save Offence', css_class='btn btn-primary px-4'),
+        )
+
+
 class CaseFilterForm(forms.Form):
     q = forms.CharField(required=False, label='Search', widget=forms.TextInput(attrs={'placeholder': 'Case number, victim, suspect...'}))
     region = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Regions')

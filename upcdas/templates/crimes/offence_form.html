@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}{% if object %}Edit Offence{% else %}New Offence{% endif %} – UPCDAS{% endblock %}
+{% block page_title %}{% if object %}Edit Offence{% else %}Add New Offence{% endif %}{% endblock %}
+
+{% block content %}
+<!-- Navigation -->
+<div class="d-flex align-items-center gap-2 mb-4">
+  <a href="{% url 'crimes:offence_list' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Offences
+  </a>
+  {% if object %}
+  <span class="text-muted small">/ Editing: <strong>{{ object.name }}</strong></span>
+  {% endif %}
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;">
+        <i class="bi bi-shield-exclamation me-2"></i>
+        {% if object %}Edit Offence — {{ object.name }}{% else %}Define a New Offence{% endif %}
+      </div>
+      <div class="card-body p-4">
+        {% if not object %}
+        <div class="alert alert-info d-flex gap-2 align-items-start mb-4"
+             style="background:#eff6ff;border-left:4px solid #1B3A6B;border-radius:.6rem;">
+          <i class="bi bi-info-circle-fill" style="color:#1B3A6B;margin-top:2px;"></i>
+          <div>
+            <strong>Tip:</strong> Select the crime category first, then give the offence a clear legal name.
+            The penal code reference (e.g. <code>S.189</code>) is optional but recommended.
+          </div>
+        </div>
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% crispy form %}
+          <div class="d-flex gap-2 mt-3">
+            <a href="{% url 'crimes:offence_list' %}" class="btn btn-outline-secondary">
+              <i class="bi bi-x me-1"></i>Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,13 +1,15 @@
-<div class="col-xl-3 col-md-4 col-6">
-  <div class="card stat-card" style="background:{{ bg }};">
-    <div class="card-body d-flex align-items-center gap-3">
-      <div class="stat-icon" style="background:{{ icon_bg }};">
-        <i class="bi {{ icon }} text-white"></i>
+<div class="col-xl-3 col-md-4 col-sm-6">
+  <div class="stat-card-modern" style="background: linear-gradient(135deg, {{ bg }} 0%, {{ bg }}dd 100%);">
+    <div class="stat-card-body">
+      <div class="stat-card-text">
+        <div class="stat-label">{{ label }}</div>
+        <div class="stat-value">{{ value }}</div>
       </div>
-      <div>
-        <div class="stat-value text-white">{{ value }}</div>
-        <div class="stat-label text-white-50">{{ label }}</div>
+      <div class="stat-card-icon">
+        <i class="bi {{ icon }}"></i>
       </div>
     </div>
+    <div class="stat-card-watermark"><i class="bi {{ icon }}"></i></div>
+    <div class="stat-card-bar"></div>
   </div>
 </div>

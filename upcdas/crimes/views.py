@@ -4,10 +4,11 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.utils import timezone
 from .models import CrimeCategory, Offence, CrimeCase, Evidence
-from .forms import CrimeCategoryForm, CrimeCaseForm, EvidenceForm, CaseFilterForm
+from .forms import CrimeCategoryForm, OffenceForm, CrimeCaseForm, EvidenceForm, CaseFilterForm
+from .views_offence import OffenceListView, OffenceCreateView, OffenceUpdateView, OffenceDeleteView
 import json
 
 
@@ -164,24 +165,64 @@ def add_evidence(request, case_pk):
 
 @login_required
 def crime_map(request):
-    """Interactive crime map with GPS coordinates."""
-    from core.models import Region, District
-    cases_with_gps = CrimeCase.objects.filter(
+    """Interactive crime map with GPS coordinates and heatmap."""
+    from core.models import Region, District, PoliceStation
+
+    user = request.user
+    # Scope base queryset by role
+    base_qs = CrimeCase.objects.all()
+    if user.is_regional:
+        base_qs = base_qs.filter(region=user.region)
+    elif user.is_district:
+        base_qs = base_qs.filter(district=user.district)
+    elif user.is_station_registrar:
+        base_qs = base_qs.filter(station=user.station)
+
+    cases_with_gps = base_qs.filter(
         latitude__isnull=False, longitude__isnull=False
     ).select_related('category', 'district', 'region').values(
         'case_number', 'category__name', 'district__name', 'region__name',
         'latitude', 'longitude', 'status', 'date_reported', 'victim_name'
-    )[:500]
+    )[:1000]
 
-    stations_geo = list(
-        __import__('core.models', fromlist=['PoliceStation']).PoliceStation.objects.filter(
-            latitude__isnull=False, longitude__isnull=False
-        ).values('name', 'code', 'latitude', 'longitude', 'district__name')
+    # Station geo — scoped
+    stations_qs = PoliceStation.objects.filter(latitude__isnull=False, longitude__isnull=False)
+    if user.is_district:
+        stations_qs = stations_qs.filter(district=user.district)
+    elif user.is_station_registrar and user.station:
+        stations_qs = stations_qs.filter(pk=user.station_id)
+    elif user.is_regional:
+        stations_qs = stations_qs.filter(region=user.region)
+
+    stations_geo = list(stations_qs.values('name', 'code', 'latitude', 'longitude', 'district__name'))
+
+    # District aggregates for district-level heatmap scope
+    district_agg = list(
+        base_qs.filter(latitude__isnull=False, longitude__isnull=False)
+        .values('district__name', 'district__id')
+        .annotate(count=Count('id'))
+        .order_by('district__name')
     )
+
+    # Regions & districts for filter dropdowns
+    if user.is_super_admin or user.is_national:
+        regions = Region.objects.all()
+        districts = District.objects.select_related('region').all()
+    elif user.is_regional:
+        regions = Region.objects.filter(pk=user.region_id)
+        districts = District.objects.filter(region=user.region).select_related('region')
+    elif user.is_district:
+        regions = Region.objects.none()
+        districts = District.objects.filter(pk=user.district_id)
+    else:
+        regions = Region.objects.none()
+        districts = District.objects.none()
 
     return render(request, 'crimes/map.html', {
         'cases_json': json.dumps(list(cases_with_gps), default=str),
         'stations_json': json.dumps(stations_geo),
-        'regions': Region.objects.all(),
+        'district_agg_json': json.dumps(district_agg, default=str),
+        'regions': regions,
+        'districts': districts,
         'categories': CrimeCategory.objects.filter(is_active=True),
     })

@@ -1,125 +1,274 @@
 {% extends 'base.html' %}
 
 {% block title %}Crime Map – UPCDAS{% endblock %}
-{% block page_title %}Crime Heat Map – Uganda{% endblock %}
+{% block page_title %}Crime Incident Map – Uganda{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <style>
-  #crimeMap { height: calc(100vh - 200px); border-radius: .75rem; }
-  .legend { background: rgba(255,255,255,.95); padding: 10px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-  .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  #crimeMap { height: calc(100vh - 230px); min-height: 500px; border-radius: .75rem; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  .legend { background: rgba(255,255,255,.96); padding: 10px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size:.8rem; line-height: 1.8; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  .map-toolbar { background:#fff; border-radius: .75rem; padding: .75rem 1rem; box-shadow: 0 1px 6px rgba(0,0,0,.08); margin-bottom: .75rem; }
+  .layer-btn { border: 1.5px solid #e2e8f0; border-radius: .4rem; padding: .3rem .75rem; font-size: .78rem; cursor: pointer; background: #fff; transition: all .15s; }
+  .layer-btn.active { background: #1B3A6B; color: #fff; border-color: #1B3A6B; }
+  .layer-btn:hover:not(.active) { background: #f8fafc; border-color: #94a3b8; }
+  .scope-btn { border: 1.5px solid #e2e8f0; border-radius: .4rem; padding: .3rem .75rem; font-size: .78rem; cursor: pointer; background: #fff; transition: all .15s; }
+  .scope-btn.active { background: #D4A017; color: #fff; border-color: #D4A017; }
+  .stat-pill { display:inline-flex; align-items:center; gap:.4rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:999px; padding:.2rem .75rem; font-size:.76rem; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="d-flex gap-2 mb-3 flex-wrap">
-  <select id="filterRegion" class="form-select form-select-sm" style="width:auto;">
-    <option value="">All Regions</option>
-    {% for r in regions %}<option value="{{ r.name }}">{{ r.name }}</option>{% endfor %}
-  </select>
-  <select id="filterCat" class="form-select form-select-sm" style="width:auto;">
-    <option value="">All Crime Types</option>
-    {% for c in categories %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
-  </select>
-  <button onclick="resetFilters()" class="btn btn-sm btn-outline-secondary">Reset</button>
-  <div class="ms-auto text-muted small d-flex align-items-center">
-    <i class="bi bi-info-circle me-1"></i>Showing GPS-tagged crimes & stations
+<!-- ── Map Toolbar ─────────────────────────────────────────────── -->
+<div class="map-toolbar">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+
+    <!-- Layer toggle -->
+    <div class="d-flex gap-1 me-2">
+      <span class="text-muted small fw-semibold d-flex align-items-center me-1">Layer:</span>
+      <button class="layer-btn active" id="btnMarkers" onclick="setLayer('markers')">
+        <i class="bi bi-geo-fill me-1"></i>Markers
+      </button>
+      <button class="layer-btn" id="btnHeatmap" onclick="setLayer('heatmap')">
+        <i class="bi bi-fire me-1"></i>Heatmap
+      </button>
+      <button class="layer-btn" id="btnBoth" onclick="setLayer('both')">
+        <i class="bi bi-layers me-1"></i>Both
+      </button>
+    </div>
+
+    <div class="vr mx-1 d-none d-md-block"></div>
+
+    <!-- Scope -->
+    <div class="d-flex gap-1 me-2">
+      <span class="text-muted small fw-semibold d-flex align-items-center me-1">Scope:</span>
+      <button class="scope-btn active" id="scopeCountry" onclick="setScope('country')">
+        <i class="bi bi-globe me-1"></i>Country
+      </button>
+      {% if regions %}
+      <button class="scope-btn" id="scopeRegion" onclick="setScope('region')">
+        <i class="bi bi-geo-alt me-1"></i>Region
+      </button>
+      {% endif %}
+      <button class="scope-btn" id="scopeDistrict" onclick="setScope('district')">
+        <i class="bi bi-building me-1"></i>District
+      </button>
+    </div>
+
+    <div class="vr mx-1 d-none d-md-block"></div>
+
+    <!-- Filters -->
+    {% if regions %}
+    <select id="filterRegion" class="form-select form-select-sm" style="width:160px;" onchange="applyFilters()">
+      <option value="">All Regions</option>
+      {% for r in regions %}<option value="{{ r.name }}">{{ r.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+
+    {% if districts %}
+    <select id="filterDistrict" class="form-select form-select-sm" style="width:160px;" onchange="applyFilters()">
+      <option value="">All Districts</option>
+      {% for d in districts %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+
+    <select id="filterCat" class="form-select form-select-sm" style="width:160px;" onchange="applyFilters()">
+      <option value="">All Crime Types</option>
+      {% for c in categories %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
+    </select>
+
+    <button onclick="resetFilters()" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-x-circle me-1"></i>Reset
+    </button>
+
+    <!-- Stats -->
+    <div class="ms-auto d-flex gap-2 flex-wrap">
+      <span class="stat-pill"><i class="bi bi-geo-fill" style="color:#1B3A6B;"></i><span id="caseCount">0</span> cases</span>
+      <span class="stat-pill"><i class="bi bi-building" style="color:#D4A017;"></i><span id="stationCount">0</span> stations</span>
+    </div>
   </div>
 </div>
 
+<!-- ── Map ───────────────────────────────────────────────────────── -->
 <div id="crimeMap"></div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
-const casesData = {{ cases_json|safe }};
-const stationsData = {{ stations_json|safe }};
+const casesData     = {{ cases_json|safe }};
+const stationsData  = {{ stations_json|safe }};
+const districtAgg   = {{ district_agg_json|safe }};
 
+// ── Map init ──────────────────────────────────────────────────────
 var map = L.map('crimeMap').setView([1.3733, 32.2903], 7);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '© OpenStreetMap contributors'
-}).addTo(map);
 
-// Crime markers cluster
-var crimeLayer = L.markerClusterGroup({ maxClusterRadius: 40 });
+var baseOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors', maxZoom: 18
+});
+var baseSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  attribution: '© Esri', maxZoom: 18
+});
+baseOsm.addTo(map);
+L.control.layers({ 'Street Map': baseOsm, 'Satellite': baseSatellite }, {}, { position: 'topright' }).addTo(map);
+
+// ── Layers ───────────────────────────────────────────────────────
+var crimeLayer   = L.markerClusterGroup({ maxClusterRadius: 40 });
 var stationLayer = L.layerGroup();
+var heatLayer    = null;
 
-function statusColor(status) {
-  const map = { open: '#ef4444', active: '#f59e0b', pending: '#0ea5e9', court: '#8b5cf6', closed: '#10b981' };
-  return map[status] || '#6b7280';
+var currentLayer = 'markers';  // markers | heatmap | both
+var currentScope = 'country';  // country | region | district
+var filteredData = casesData.slice();
+
+// ── Status colours ───────────────────────────────────────────────
+function statusColor(s) {
+  return { open:'#ef4444', active:'#f59e0b', pending:'#0ea5e9', court:'#8b5cf6', closed:'#10b981' }[s] || '#6b7280';
 }
 
-function addCrimes(data) {
+// ── Build heatmap points from current filtered data ───────────────
+function buildHeatPoints(data) {
+  return data.map(function(c) { return [c.latitude, c.longitude, 1.0]; });
+}
+
+// ── Draw crime markers ────────────────────────────────────────────
+function renderMarkers(data) {
   crimeLayer.clearLayers();
   data.forEach(function(c) {
-    var marker = L.circleMarker([c.latitude, c.longitude], {
-      radius: 7, fillColor: statusColor(c.status), color: '#fff', weight: 1.5,
-      fillOpacity: 0.85
+    var m = L.circleMarker([c.latitude, c.longitude], {
+      radius: 7, fillColor: statusColor(c.status), color: '#fff',
+      weight: 1.5, fillOpacity: 0.85
     });
-    marker.bindPopup(
-      '<b>' + c.case_number + '</b><br>' +
-      '<span class="text-muted">' + c.category__name + '</span><br>' +
-      'District: ' + c.district__name + '<br>' +
-      'Region: ' + c.region__name + '<br>' +
-      'Date: ' + c.date_reported + '<br>' +
-      'Status: <b>' + c.status + '</b>'
+    m.bindPopup(
+      '<div style="min-width:180px;font-size:.82rem;">' +
+      '<b style="font-size:.9rem;">' + c.case_number + '</b><br>' +
+      '<span style="color:#64748b;">' + (c.category__name || '') + '</span><br>' +
+      '<i class="bi bi-building"></i> ' + (c.district__name || '') +
+      ' &nbsp; <i class="bi bi-geo-alt"></i> ' + (c.region__name || '') + '<br>' +
+      '<span style="color:#94a3b8;font-size:.75rem;">' + (c.date_reported || '') + '</span>' +
+      ' &nbsp; <b style="color:' + statusColor(c.status) + ';">' + (c.status || '') + '</b>' +
+      '</div>'
     );
-    crimeLayer.addLayer(marker);
+    crimeLayer.addLayer(m);
   });
-  map.addLayer(crimeLayer);
 }
 
-// Station markers
+// ── Draw heatmap ─────────────────────────────────────────────────
+function renderHeatmap(data) {
+  if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+  var pts = buildHeatPoints(data);
+  if (pts.length === 0) return;
+  heatLayer = L.heatLayer(pts, {
+    radius: 28, blur: 22, maxZoom: 12,
+    gradient: { 0.1: '#1e40af', 0.3: '#0ea5e9', 0.5: '#f59e0b', 0.75: '#ef4444', 1.0: '#7f1d1d' }
+  });
+  if (currentLayer === 'heatmap' || currentLayer === 'both') {
+    heatLayer.addTo(map);
+  }
+}
+
+// ── Station markers ───────────────────────────────────────────────
 var stationIcon = L.divIcon({
-  html: '<div style="background:#1B3A6B;color:#F0A500;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #F0A500;">🏛</div>',
-  className: '', iconSize: [22, 22], iconAnchor: [11, 11]
+  html: '<div style="background:#1B3A6B;color:#D4A017;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #D4A017;box-shadow:0 2px 6px rgba(0,0,0,.3);">🏛</div>',
+  className: '', iconSize: [24, 24], iconAnchor: [12, 12]
 });
 stationsData.forEach(function(s) {
   L.marker([s.latitude, s.longitude], { icon: stationIcon })
-    .bindPopup('<b>' + s.name + '</b><br>Code: ' + s.code + '<br>District: ' + s.district__name)
+    .bindPopup('<b>' + s.name + '</b><br><span style="color:#64748b;">Code: ' + s.code + '</span><br>District: ' + s.district__name)
     .addTo(stationLayer);
 });
-map.addLayer(stationLayer);
+stationLayer.addTo(map);
+document.getElementById('stationCount').textContent = stationsData.length;
 
-addCrimes(casesData);
+// ── Layer toggle ─────────────────────────────────────────────────
+function setLayer(mode) {
+  currentLayer = mode;
+  ['markers','heatmap','both'].forEach(function(m) {
+    document.getElementById('btn' + m.charAt(0).toUpperCase() + m.slice(1)).classList.toggle('active', m === mode);
+  });
+  applyFilters();
+}
 
-// Legend
+// ── Scope toggle ──────────────────────────────────────────────────
+function setScope(scope) {
+  currentScope = scope;
+  ['country','region','district'].forEach(function(s) {
+    var el = document.getElementById('scope' + s.charAt(0).toUpperCase() + s.slice(1));
+    if (el) el.classList.toggle('active', s === scope);
+  });
+  applyFilters();
+}
+
+// ── Apply all active filters ──────────────────────────────────────
+function applyFilters() {
+  var region   = (document.getElementById('filterRegion')   || {}).value   || '';
+  var district = (document.getElementById('filterDistrict') || {}).value   || '';
+  var cat      = (document.getElementById('filterCat')      || {}).value   || '';
+
+  filteredData = casesData.filter(function(c) {
+    return (!region   || c.region__name   === region)
+        && (!district || c.district__name === district)
+        && (!cat      || c.category__name === cat);
+  });
+
+  // Remove layers
+  if (crimeLayer) map.removeLayer(crimeLayer);
+  if (heatLayer)  { map.removeLayer(heatLayer); heatLayer = null; }
+
+  if (currentLayer === 'markers' || currentLayer === 'both') {
+    renderMarkers(filteredData);
+    crimeLayer.addTo(map);
+  }
+  if (currentLayer === 'heatmap' || currentLayer === 'both') {
+    renderHeatmap(filteredData);
+  }
+
+  document.getElementById('caseCount').textContent = filteredData.length;
+
+  // Auto-fit map to data
+  if (filteredData.length > 0 && (region || district)) {
+    var pts = filteredData.map(function(c){ return [c.latitude, c.longitude]; });
+    try { map.fitBounds(L.latLngBounds(pts).pad(0.15)); } catch(e) {}
+  }
+}
+
+// ── Reset ─────────────────────────────────────────────────────────
+function resetFilters() {
+  ['filterRegion','filterDistrict','filterCat'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  setLayer('markers');
+  setScope('country');
+  map.setView([1.3733, 32.2903], 7);
+}
+
+// ── Legend ────────────────────────────────────────────────────────
 var legend = L.control({ position: 'bottomright' });
 legend.onAdd = function() {
-  var div = L.DomUtil.create('div', 'legend');
-  div.innerHTML = '<b style="font-size:.8rem;">Case Status</b><br>' +
+  var d = L.DomUtil.create('div', 'legend');
+  d.innerHTML =
+    '<b style="font-size:.82rem;color:#1e293b;">Case Status</b><br>' +
     '<span class="legend-dot" style="background:#ef4444;"></span> Open<br>' +
-    '<span class="legend-dot" style="background:#f59e0b;"></span> Under Investigation<br>' +
+    '<span class="legend-dot" style="background:#f59e0b;"></span> Investigating<br>' +
     '<span class="legend-dot" style="background:#0ea5e9;"></span> Pending<br>' +
     '<span class="legend-dot" style="background:#8b5cf6;"></span> Court<br>' +
     '<span class="legend-dot" style="background:#10b981;"></span> Closed<br>' +
-    '<span class="legend-dot" style="background:#1B3A6B;border:2px solid #F0A500;"></span> Police Station';
-  return div;
+    '<hr style="margin:5px 0;border-color:#e2e8f0;">' +
+    '<span class="legend-dot" style="background:#1B3A6B;border:2px solid #D4A017;"></span> Station<br>' +
+    '<span style="font-size:.72rem;color:#94a3b8;">Heatmap: blue→yellow→red = low→high</span>';
+  return d;
 };
 legend.addTo(map);
 
-// Filters
-document.getElementById('filterRegion').addEventListener('change', applyFilters);
-document.getElementById('filterCat').addEventListener('change', applyFilters);
-
-function applyFilters() {
-  var region = document.getElementById('filterRegion').value;
-  var cat = document.getElementById('filterCat').value;
-  var filtered = casesData.filter(function(c) {
-    return (!region || c.region__name === region) && (!cat || c.category__name === cat);
-  });
-  addCrimes(filtered);
-}
-
-function resetFilters() {
-  document.getElementById('filterRegion').value = '';
-  document.getElementById('filterCat').value = '';
-  addCrimes(casesData);
-}
+// ── Init ──────────────────────────────────────────────────────────
+renderMarkers(casesData);
+crimeLayer.addTo(map);
+document.getElementById('caseCount').textContent = casesData.length;
 </script>
 {% endblock %}

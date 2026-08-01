@@ -4,6 +4,11 @@ from . import views
 app_name = 'crimes'
 
 urlpatterns = [
+    # Offences (super admin)
+    path('offences/', views.OffenceListView.as_view(), name='offence_list'),
+    path('offences/create/', views.OffenceCreateView.as_view(), name='offence_create'),
+    path('offences/<int:pk>/edit/', views.OffenceUpdateView.as_view(), name='offence_edit'),
+    path('offences/<int:pk>/delete/', views.OffenceDeleteView.as_view(), name='offence_delete'),
     # Categories
     path('categories/', views.CategoryListView.as_view(), name='category_list'),
     path('categories/create/', views.CategoryCreateView.as_view(), name='category_create'),

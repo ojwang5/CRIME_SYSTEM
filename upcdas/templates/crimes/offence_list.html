@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Offences – UPCDAS{% endblock %}
+{% block page_title %}Manage Offences{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <p class="text-muted mb-0">Define specific offences within each crime category. These appear in the Case Entry form.</p>
+  </div>
+  <a href="{% url 'crimes:offence_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i>New Offence
+  </a>
+</div>
+
+<!-- Filter bar -->
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+      <input type="text" name="q" class="form-control form-control-sm" style="width:220px;"
+             placeholder="Search offence name…" value="{{ request.GET.q }}">
+      <select name="category" class="form-select form-select-sm" style="width:220px;">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
+      <a href="{% url 'crimes:offence_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x me-1"></i>Clear</a>
+      <span class="ms-auto text-muted small">{{ total }} total offences</span>
+    </form>
+  </div>
+</div>
+
+<!-- Offences table grouped by category -->
+{% regroup offences by category as by_category %}
+{% for group in by_category %}
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center justify-content-between py-2"
+       style="background:linear-gradient(90deg,#1B3A6B,#254d8c);color:#fff;">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-tags-fill" style="color:#D4A017;"></i>
+      <span class="fw-bold">{{ group.grouper.name }}</span>
+      <span class="badge" style="background:rgba(255,255,255,.2);">{{ group.list|length }} offence{{ group.list|length|pluralize }}</span>
+    </div>
+    <span class="badge" style="background:#D4A017;color:#1B3A6B;font-size:.7rem;">
+      {{ group.grouper.get_severity_display }} severity
+    </span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0">
+        <thead>
+          <tr>
+            <th style="width:35%;">Offence Name</th>
+            <th style="width:15%;">Penal Code</th>
+            <th>Description</th>
+            <th class="text-end" style="width:120px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for offence in group.list %}
+          <tr>
+            <td class="fw-semibold">{{ offence.name }}</td>
+            <td>
+              {% if offence.penal_code %}
+              <code class="text-primary">{{ offence.penal_code }}</code>
+              {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td class="text-muted small">{{ offence.description|truncatechars:80|default:"—" }}</td>
+            <td class="text-end">
+              <a href="{% url 'crimes:offence_edit' offence.pk %}"
+                 class="btn btn-xs btn-outline-warning py-0 px-2 me-1" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'crimes:offence_delete' offence.pk %}"
+                 class="btn btn-xs btn-outline-danger py-0 px-2" title="Delete">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% empty %}
+<div class="card">
+  <div class="card-body text-center py-5 text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    No offences found. <a href="{% url 'crimes:offence_create' %}">Create the first one.</a>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

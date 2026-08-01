@@ -161,13 +161,39 @@
     /* ══ PAGE BODY ══════════════════════════════════════════════ */
     .page-body { padding: 1.4rem; }
 
-    /* ══ UTILITY CARDS / TABLES ═════════════════════════════════ */
-    .stat-card { border: none; border-radius: .75rem; overflow: hidden; transition: transform .2s, box-shadow .2s; }
-    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+    /* ══ MODERN STAT CARDS ══════════════════════════════════════ */
+    .stat-card-modern {
+      border-radius: 1rem; overflow: hidden; position: relative;
+      padding: 1.25rem 1.4rem 0;
+      box-shadow: 0 4px 24px rgba(0,0,0,.13);
+      transition: transform .2s, box-shadow .2s;
+      min-height: 110px;
+    }
+    .stat-card-modern:hover { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(0,0,0,.18); }
+    .stat-card-body { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; position: relative; z-index: 2; }
+    .stat-card-text { flex: 1; }
+    .stat-label { font-size: .7rem; color: rgba(255,255,255,.75); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; margin-bottom: .35rem; }
+    .stat-value { font-size: 2rem; font-weight: 800; color: #fff; line-height: 1.1; }
+    .stat-card-icon {
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(255,255,255,.18); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; color: #fff; flex-shrink: 0;
+      border: 1.5px solid rgba(255,255,255,.25);
+    }
+    .stat-card-watermark {
+      position: absolute; right: -10px; bottom: 0; font-size: 5rem;
+      color: rgba(255,255,255,.1); line-height: 1; z-index: 1;
+      pointer-events: none;
+    }
+    .stat-card-bar {
+      height: 3px; background: rgba(255,255,255,.22); margin-top: 1rem;
+    }
+    /* Legacy stat-card fallback */
+    .stat-card { border: none; border-radius: .75rem; overflow: hidden; }
     .stat-card .card-body { padding: 1.2rem 1.4rem; }
     .stat-card .stat-icon { width: 50px; height: 50px; border-radius: .6rem; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
-    .stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1; }
-    .stat-label { font-size: .76rem; color: rgba(255,255,255,.8); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; margin-top: .2rem; }
+    /* ══ UTILITY CARDS / TABLES ═════════════════════════════════ */
     .card { border: none; border-radius: .75rem; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
     .card-header { border-bottom: 1px solid #e2e8f0; background: #fff; font-weight: 700; border-radius: .75rem .75rem 0 0 !important; }
     .table th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #475569; border-bottom: 2px solid #e2e8f0; }
@@ -277,6 +303,10 @@
 
   {% if user.is_super_admin %}
   <div class="nav-section mt-1">System</div>
+  <a href="{% url 'crimes:offence_list' %}" title="Offences"
+     class="nav-link {% if 'offence' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+    <i class="bi bi-shield-exclamation"></i><span class="nav-label ms-1">Offences</span>
+  </a>
   <a href="/admin/" title="Admin Panel" class="nav-link">
     <i class="bi bi-gear"></i><span class="nav-label ms-1">Admin Panel</span>
   </a>
