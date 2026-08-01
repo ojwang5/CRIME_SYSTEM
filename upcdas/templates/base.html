@@ -21,22 +21,24 @@
 
     /* ══ SIDEBAR ════════════════════════════════════════════════ */
     .sidebar {
-      width: var(--sidebar-w); min-height: 100vh;
+      width: var(--sidebar-w);
+      height: 100vh;          /* fixed height — enables real scroll */
       background: var(--upf-navy);
       position: fixed; top: 0; left: 0; z-index: 1000;
-      overflow-y: auto; overflow-x: hidden;
+      overflow-y: scroll;     /* always reserve scrollbar rail space */
+      overflow-x: hidden;
       transition: width .25s ease;
       display: flex; flex-direction: column;
       padding-top: 60px; /* space for fixed topbar */
       scrollbar-width: thin;
-      scrollbar-color: rgba(212,160,23,.45) transparent;
+      scrollbar-color: rgba(212,160,23,.75) rgba(255,255,255,.08);
     }
-    .sidebar::-webkit-scrollbar { width: 4px; }
-    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-track { background: rgba(255,255,255,.06); border-radius: 3px; }
     .sidebar::-webkit-scrollbar-thumb {
-      background: rgba(212,160,23,.45); border-radius: 4px;
+      background: rgba(212,160,23,.75); border-radius: 3px;
     }
-    .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(212,160,23,.8); }
+    .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(212,160,23,1); }
     .sidebar.collapsed { width: var(--sidebar-cw); }
 
     /* Collapse toggle row */
