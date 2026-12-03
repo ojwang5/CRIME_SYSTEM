@@ -25,7 +25,7 @@
       </div>
       <div class="col-md-2">
         <select name="category" class="form-select form-select-sm">
-          <option value="">All Categories</option>
+          <option value="">All Offences</option>
           {% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
         </select>
       </div>
@@ -47,9 +47,9 @@
 </div>
 
 <!-- Actions Bar -->
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <span class="text-muted small"><strong>{{ total_count }}</strong> cases found</span>
-  <div class="d-flex gap-2">
+  <div class="d-flex gap-2 flex-wrap">
     <a href="{% url 'crimes:case_create' %}" class="btn btn-danger btn-sm"><i class="bi bi-plus-lg me-1"></i>New Case</a>
     <a href="{% url 'reports:export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-csv me-1"></i>CSV</a>
     <a href="{% url 'reports:export_excel' %}?{{ request.GET.urlencode }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-excel me-1"></i>Excel</a>
@@ -64,7 +64,7 @@
       <table class="table table-hover mb-0">
         <thead>
           <tr>
-            <th>Case No.</th><th>Category</th><th>District</th><th>Region</th>
+            <th>Case No.</th><th>Offence</th><th>District</th><th>Region</th>
             <th>Date Reported</th><th>Victim</th><th>Suspect Arrested</th><th>Status</th><th></th>
           </tr>
         </thead>

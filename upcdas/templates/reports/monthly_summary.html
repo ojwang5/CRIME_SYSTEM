@@ -2,12 +2,15 @@
 {% block title %}Monthly Summary – UPCDAS{% endblock %}
 {% block page_title %}Monthly Crime Summary – {{ year }}{% endblock %}
 {% block content %}
-<div class="d-flex gap-2 mb-4 align-items-center">
-  <form method="get" class="d-flex gap-2">
-    <select name="year" class="form-select form-select-sm" style="width:120px;">
+<style>
+  .monthly-card-header { transition: background .2s; }
+</style>
+<div class="d-flex gap-2 mb-4 align-items-center flex-wrap">
+  <form method="get" class="d-flex gap-2 flex-wrap">
+    <select name="year" class="form-select form-select-sm" style="width:120px;min-width:100px;max-width:100%;">
       {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
     </select>
-    <select name="region" class="form-select form-select-sm" style="width:200px;">
+    <select name="region" class="form-select form-select-sm" style="width:200px;min-width:170px;max-width:100%;">
       <option value="">All Regions</option>
       {% for r in regions %}<option value="{{ r.pk }}" {% if current_region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
     </select>
@@ -19,7 +22,7 @@
   {% for m in monthly %}
   <div class="col-md-6 col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-2 d-flex justify-content-between align-items-center" style="background:{% if m.total > 100 %}#fee2e2{% elif m.total > 50 %}#fff3cd{% else %}#f0fdf4{% endif %};">
+<div class="card-header py-2 d-flex justify-content-between align-items-center monthly-card-header" data-total="{{ m.total }}">
         <span class="fw-bold">{{ m.name }}</span>
         <span class="badge {% if m.total > 100 %}bg-danger{% elif m.total > 50 %}bg-warning text-dark{% else %}bg-success{% endif %}">{{ m.total }}</span>
       </div>
@@ -42,8 +45,19 @@
         </div>
         {% endfor %}
       </div>
-    </div>
+</div>
   </div>
   {% endfor %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  document.querySelectorAll('.monthly-card-header').forEach(function (h) {
+    var total = parseInt(h.getAttribute('data-total'), 10) || 0;
+    h.style.background = total > 100 ? '#fee2e2' : (total > 50 ? '#fff3cd' : '#f0fdf4');
+  });
+})();
+</script>
 {% endblock %}

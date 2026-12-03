@@ -17,4 +17,11 @@ urlpatterns = [
     path('stations/create/', views.StationCreateView.as_view(), name='station_create'),
     path('stations/<int:pk>/edit/', views.StationUpdateView.as_view(), name='station_edit'),
     path('stations/<int:pk>/', views.StationDetailView.as_view(), name='station_detail'),
+    # Basemap tile proxy (local User-Agent + offline fallback)
+    path(
+        'map-tiles/<str:style>/<int:z>/<int:x>/<int:y>.png',
+        views.map_tile, name='map_tile',
+    ),
+    # Activity log
+    path('activity-log/', views.ActivityLogListView.as_view(), name='activity_log'),
 ]

@@ -47,3 +47,7 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Local SQLite databases and test artifacts
+upcdas/*.sqlite3
+upcdas/test_out*.txt

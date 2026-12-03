@@ -4,7 +4,7 @@
 {% block content %}
 <div class="row g-4">
   <!-- Filter Panel -->
-  <div class="col-lg-4">
+  <div class="col-lg-4 col-md-12">
     <div class="card">
       <div class="card-header py-3" style="background:#1B3A6B;color:#fff;"><i class="bi bi-funnel me-2"></i>Report Filters</div>
       <div class="card-body">
@@ -37,9 +37,9 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-bold">Crime Category</label>
+<label class="form-label small fw-bold">Crime Offence</label>
             <select name="category" class="form-select form-select-sm">
-              <option value="">All Categories</option>
+              <option value="">All Offences</option>
               {% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}
             </select>
           </div>
@@ -55,8 +55,8 @@
     </div>
   </div>
 
-  <!-- Export Options -->
-  <div class="col-lg-8">
+<!-- Export Options -->
+  <div class="col-lg-8 col-md-12">
     <div class="row g-3 mb-4">
       <div class="col-12">
         <h6 class="text-muted fw-bold text-uppercase small mb-3">Export Formats</h6>
@@ -107,7 +107,7 @@
           <i class="bi bi-calendar3 text-primary"></i>
           <div>
             <div class="fw-semibold">Monthly Summary Report</div>
-            <div class="text-muted small">Crime breakdown by month with top categories</div>
+<div class="text-muted small">Crime breakdown by month with top offences</div>
           </div>
           <i class="bi bi-chevron-right ms-auto text-muted"></i>
         </a>

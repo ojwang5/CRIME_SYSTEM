@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Log – UPCDAS{% endblock %}
+{% block page_title %}System Activity Log{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search user or description…" value="{{ request.GET.q }}">
+      </div>
+      <div class="col-md-3">
+        <select name="action" class="form-select form-select-sm">
+          <option value="">All Actions</option>
+          {% for val, label in action_choices %}
+          <option value="{{ val }}" {% if request.GET.action == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="module" class="form-select form-select-sm">
+          <option value="">All Modules</option>
+          {% for m in modules %}
+          <option value="{{ m }}" {% if request.GET.module == m %}selected{% endif %}>{{ m|capfirst }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+        <a href="{% url 'core:activity_log' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Count -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="text-muted small"><strong>{{ logs.paginator.count }}</strong> activity entries</span>
+</div>
+
+<!-- Log Table -->
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Module</th>
+            <th>Description</th>
+            <th>IP Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td class="text-nowrap small">{{ log.created_at|date:"d M Y H:i" }}</td>
+            <td>
+              {% if log.user %}
+              <span class="fw-semibold">{{ log.user.get_full_name|default:log.user.username }}</span>
+              <div class="text-muted small">{{ log.user.get_role_display }}</div>
+              {% else %}<span class="text-muted">System / Deleted</span>{% endif %}
+            </td>
+            <td>
+              {% if log.action == 'login' %}<span class="badge bg-success">Login</span>
+              {% elif log.action == 'logout' %}<span class="badge bg-secondary">Logout</span>
+              {% elif log.action == 'create' %}<span class="badge bg-primary">Create</span>
+              {% elif log.action == 'update' %}<span class="badge bg-info text-dark">Update</span>
+              {% elif log.action == 'delete' %}<span class="badge bg-danger">Delete</span>
+              {% elif log.action == 'export' %}<span class="badge bg-warning text-dark">Export</span>
+              {% elif log.action == 'upload' %}<span class="badge bg-dark">Upload</span>
+              {% else %}<span class="badge bg-light text-dark border">View / Other</span>{% endif %}
+            </td>
+            <td><span class="badge border" style="color:#1B3A6B;border-color:#1B3A6B;">{{ log.module|default:"—"|capfirst }}</span></td>
+            <td>{{ log.description }}</td>
+            <td class="text-muted small">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-5">No activity recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav class="mt-3">
+  <ul class="pagination pagination-sm justify-content-center">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">‹</a></li>
+    {% endif %}
+    <li class="page-item disabled"><a class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</a></li>
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">›</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

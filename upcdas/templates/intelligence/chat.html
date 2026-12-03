@@ -1,0 +1,416 @@
+{% extends 'base.html' %}
+
+{% block title %}AI & Staff Chat – UPCDAS{% endblock %}
+{% block page_title %}AI & Staff Chat{% endblock %}
+
+{% block extra_head %}
+<style>
+  .chat-intro { color:#64748b; max-width:760px; }
+  .chat-tabs { border-bottom:1px solid #e2e8f0; }
+  .chat-tab { border:0; border-bottom:3px solid transparent; background:transparent; color:#64748b; padding:.75rem 1rem; font-weight:700; }
+  .chat-tab.active { color:#1B3A6B; border-bottom-color:#D4A017; }
+  .chat-panel[hidden] { display:none; }
+  .chat-log { height:min(58vh, 570px); min-height:300px; overflow-y:auto; padding:1rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:.75rem; }
+  .chat-bubble { max-width:min(86%, 720px); white-space:pre-wrap; overflow-wrap:anywhere; padding:.75rem .9rem; margin-bottom:.75rem; border-radius:.9rem; background:#fff; border:1px solid #e2e8f0; }
+  .chat-bubble.mine { margin-left:auto; background:#eaf1fb; border-color:#d5e2f4; }
+  .chat-meta { color:#64748b; font-size:.72rem; margin-bottom:.2rem; }
+  .chat-suggestions { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
+  .staff-chat-layout { min-height:480px; }
+  .conversation-list { max-height:350px; overflow-y:auto; }
+  .conversation-item { width:100%; text-align:left; border:0; border-bottom:1px solid #e2e8f0; padding:.7rem; background:#fff; }
+  .conversation-item:hover, .conversation-item.active { background:#eff6ff; }
+  .conversation-preview { color:#64748b; font-size:.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .contact-picker { min-height:120px; }
+  @media (max-width:767.98px) {
+    .chat-log { height:52vh; min-height:260px; }
+    .staff-chat-layout { min-height:0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<p class="chat-intro mb-3">
+  Ask the UPCDAS assistant about available crime records, hotspots, patrols, or system guidance.
+  You can also message colleagues in your station, district, or region.
+</p>
+
+<div class="card">
+  <div class="card-header bg-white py-0">
+    <div class="chat-tabs d-flex" role="tablist" aria-label="Chat type">
+      <button id="assistantTab" class="chat-tab active" type="button" role="tab" aria-selected="true" aria-controls="assistantPanel">
+        <i class="bi bi-stars me-1"></i>AI Assistant
+      </button>
+      <button id="staffTab" class="chat-tab" type="button" role="tab" aria-selected="false" aria-controls="staffPanel">
+        <i class="bi bi-people me-1"></i>Staff messages
+      </button>
+    </div>
+  </div>
+  <div class="card-body">
+    <section id="assistantPanel" class="chat-panel" role="tabpanel" aria-labelledby="assistantTab">
+      <div id="assistantMessages" class="chat-log" role="log" aria-live="polite">
+        <div class="chat-bubble">
+          <div class="chat-meta">UPCDAS Assistant</div>
+          Hello. Ask a question about records in your authorized area, or ask for help using the system.
+        </div>
+      </div>
+      <div id="assistantSuggestions" class="chat-suggestions">
+        <button type="button" class="btn btn-sm btn-outline-primary">How many cases are open?</button>
+        <button type="button" class="btn btn-sm btn-outline-primary">Where are the current hotspots?</button>
+        <button type="button" class="btn btn-sm btn-outline-primary">How do I use the system?</button>
+      </div>
+      <form id="assistantForm" action="{{ assistant_url }}" method="post">
+        {% csrf_token %}
+        <label class="visually-hidden" for="assistantInput">Ask the assistant</label>
+        <div class="input-group">
+          <input id="assistantInput" class="form-control" type="text" maxlength="600" autocomplete="off" placeholder="Type your question…" required>
+          <button id="assistantSend" class="btn btn-primary" type="submit"><i class="bi bi-send-fill me-1"></i>Send</button>
+        </div>
+        <div id="assistantError" class="small text-danger mt-2" role="alert"></div>
+      </form>
+    </section>
+
+    <section id="staffPanel" class="chat-panel" role="tabpanel" aria-labelledby="staffTab" hidden>
+      <div class="row g-3 staff-chat-layout">
+        <aside class="col-lg-4">
+          <div class="border rounded-3 h-100">
+            <div class="p-3 border-bottom">
+              <h2 class="h6 fw-bold mb-2">Start a conversation</h2>
+              <label for="directRecipient" class="form-label small">Private message</label>
+              <div class="input-group input-group-sm">
+                <select id="directRecipient" class="form-select" {% if not chat_contacts %}disabled{% endif %}>
+                  <option value="">Choose a colleague</option>
+                  {% for contact in chat_contacts %}
+                  <option value="{{ contact.id }}">{{ contact.label }}</option>
+                  {% endfor %}
+                </select>
+                <button id="startDirect" class="btn btn-outline-primary" type="button" {% if not chat_contacts %}disabled{% endif %}>Open</button>
+              </div>
+              {% if not chat_contacts %}
+              <div class="small text-muted mt-2">No colleagues are available in your messaging scope.</div>
+              {% endif %}
+
+              <details class="mt-3">
+                <summary class="small fw-semibold">Create a group room</summary>
+                <div class="pt-2">
+                  <label for="groupName" class="form-label small">Room name</label>
+                  <input id="groupName" class="form-control form-control-sm mb-2" type="text" maxlength="80" placeholder="e.g. Kampala duty team">
+                  <label for="groupRecipients" class="form-label small">Select colleagues</label>
+                  <select id="groupRecipients" class="form-select form-select-sm contact-picker mb-2" multiple {% if not chat_contacts %}disabled{% endif %}>
+                    {% for contact in chat_contacts %}
+                    <option value="{{ contact.id }}">{{ contact.label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button id="createGroup" class="btn btn-sm btn-primary w-100" type="button" {% if not chat_contacts %}disabled{% endif %}>Create room</button>
+                </div>
+              </details>
+              <div id="createChatError" class="small text-danger mt-2" role="alert"></div>
+            </div>
+
+            <div class="p-3 pb-1"><h2 class="h6 fw-bold mb-0">Your conversations</h2></div>
+            <div id="conversationList" class="conversation-list">
+              {% for room in chat_rooms %}
+              <button type="button" class="conversation-item" data-room-id="{{ room.id }}" data-room-url="{{ room.url }}" data-room-label="{{ room.label }}">
+                <span class="d-block fw-semibold text-truncate">{{ room.label }}</span>
+                <span class="conversation-preview d-block">{{ room.last_message|default:"No messages yet" }}</span>
+              </button>
+              {% empty %}
+              <div id="noConversations" class="small text-muted px-3 pb-3">No conversations yet.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </aside>
+
+        <div class="col-lg-8">
+          <div id="staffEmpty" class="border rounded-3 h-100 d-flex flex-column align-items-center justify-content-center text-center text-muted p-4">
+            <i class="bi bi-chat-square-text fs-1 mb-2"></i>
+            <strong>Choose a conversation</strong>
+            <span class="small">Open a private message or create a group room to chat with colleagues.</span>
+          </div>
+          <div id="staffRoom" class="border rounded-3 p-3" hidden>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 id="staffRoomTitle" class="h6 fw-bold mb-0"></h2>
+              <span class="small text-muted">Staff chat</span>
+            </div>
+            <div id="staffMessages" class="chat-log" role="log" aria-live="polite"></div>
+            <div id="staffError" class="small text-danger mt-2" role="alert"></div>
+            <form id="staffMessageForm" class="mt-2" method="post">
+              {% csrf_token %}
+              <label class="visually-hidden" for="staffMessageInput">Write a message</label>
+              <div class="input-group">
+                <input id="staffMessageInput" class="form-control" type="text" maxlength="4000" autocomplete="off" placeholder="Write a message…" required>
+                <button id="staffMessageSend" class="btn btn-primary" type="submit"><i class="bi bi-send-fill me-1"></i>Send</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var assistantUrl = '{{ assistant_url|escapejs }}';
+  var createUrl = '{{ chat_create_url|escapejs }}';
+  var assistantForm = document.getElementById('assistantForm');
+  var assistantInput = document.getElementById('assistantInput');
+  var assistantSend = document.getElementById('assistantSend');
+  var assistantLog = document.getElementById('assistantMessages');
+  var assistantError = document.getElementById('assistantError');
+  var assistantSuggestions = document.getElementById('assistantSuggestions');
+  var staffMessages = document.getElementById('staffMessages');
+  var staffRoom = document.getElementById('staffRoom');
+  var staffEmpty = document.getElementById('staffEmpty');
+  var staffError = document.getElementById('staffError');
+  var activeRoom = null;
+  var loadedMessageIds = new Set();
+  var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+  function scrollLog(log) {
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function addBubble(log, body, name, mine) {
+    var bubble = document.createElement('div');
+    bubble.className = 'chat-bubble' + (mine ? ' mine' : '');
+    var meta = document.createElement('div');
+    meta.className = 'chat-meta';
+    meta.textContent = name || '';
+    var text = document.createElement('div');
+    text.textContent = body;
+    bubble.append(meta, text);
+    log.appendChild(bubble);
+    scrollLog(log);
+  }
+
+  async function requestJson(url, options) {
+    var response = await fetch(url, options);
+    var data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw new Error('The server returned an unreadable response. Please try again.');
+    }
+    if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
+    return data;
+  }
+
+  async function postJson(url, payload) {
+    return requestJson(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  function showAssistantActions(actions) {
+    if (!actions || !actions.length) return;
+    var row = document.createElement('div');
+    row.className = 'chat-suggestions';
+    actions.slice(0, 4).forEach(function(action) {
+      if (!action.url || !action.label) return;
+      var url;
+      try { url = new URL(action.url, window.location.origin); } catch (error) { return; }
+      if (url.origin !== window.location.origin) return;
+      var link = document.createElement('a');
+      link.className = 'btn btn-sm btn-outline-secondary';
+      link.href = url.href;
+      link.textContent = action.label;
+      row.appendChild(link);
+    });
+    if (row.childElementCount) {
+      assistantLog.appendChild(row);
+      scrollLog(assistantLog);
+    }
+  }
+
+  function showSuggestions(items) {
+    assistantSuggestions.replaceChildren();
+    (items || []).slice(0, 4).forEach(function(item) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-sm btn-outline-primary';
+      button.textContent = item;
+      assistantSuggestions.appendChild(button);
+    });
+  }
+
+  assistantForm.addEventListener('submit', async function(event) {
+    event.preventDefault();
+    var question = assistantInput.value.trim();
+    if (!question) return;
+    assistantError.textContent = '';
+    addBubble(assistantLog, question, 'You', true);
+    assistantInput.value = '';
+    assistantSend.disabled = true;
+    try {
+      var result = await postJson(assistantUrl, { message: question });
+      addBubble(assistantLog, result.reply || 'I could not find a response.', 'UPCDAS Assistant', false);
+      showAssistantActions(result.actions);
+      showSuggestions(result.suggestions);
+    } catch (error) {
+      assistantError.textContent = error.message;
+    } finally {
+      assistantSend.disabled = false;
+      assistantInput.focus();
+    }
+  });
+
+  assistantSuggestions.addEventListener('click', function(event) {
+    if (event.target.tagName !== 'BUTTON') return;
+    assistantInput.value = event.target.textContent;
+    assistantForm.requestSubmit();
+  });
+
+  function setTab(selected) {
+    var assistantSelected = selected === 'assistant';
+    document.getElementById('assistantTab').classList.toggle('active', assistantSelected);
+    document.getElementById('assistantTab').setAttribute('aria-selected', String(assistantSelected));
+    document.getElementById('staffTab').classList.toggle('active', !assistantSelected);
+    document.getElementById('staffTab').setAttribute('aria-selected', String(!assistantSelected));
+    document.getElementById('assistantPanel').hidden = !assistantSelected;
+    document.getElementById('staffPanel').hidden = assistantSelected;
+    if (assistantSelected) assistantInput.focus();
+    else if (activeRoom) document.getElementById('staffMessageInput').focus();
+  }
+  document.getElementById('assistantTab').addEventListener('click', function() { setTab('assistant'); });
+  document.getElementById('staffTab').addEventListener('click', function() { setTab('staff'); });
+
+  function renderStaffMessage(message) {
+    if (loadedMessageIds.has(message.id)) return;
+    loadedMessageIds.add(message.id);
+    var bubble = document.createElement('div');
+    bubble.className = 'chat-bubble' + (message.mine ? ' mine' : '');
+    var meta = document.createElement('div');
+    meta.className = 'chat-meta';
+    var sentAt = new Date(message.sent_at);
+    meta.textContent = (message.sender || '') + (Number.isNaN(sentAt.getTime()) ? '' : ' · ' + sentAt.toLocaleString());
+    var body = document.createElement('div');
+    body.textContent = message.body;
+    bubble.append(meta, body);
+    staffMessages.appendChild(bubble);
+    scrollLog(staffMessages);
+  }
+
+  async function refreshRoom() {
+    if (!activeRoom) return;
+    var roomId = String(activeRoom.id);
+    try {
+      var result = await requestJson(activeRoom.url, { credentials: 'same-origin' });
+      if (!activeRoom || String(activeRoom.id) !== roomId) return;
+      result.messages.forEach(renderStaffMessage);
+      staffError.textContent = '';
+    } catch (error) {
+      if (activeRoom && String(activeRoom.id) === roomId) staffError.textContent = error.message;
+    }
+  }
+
+  function selectRoom(room) {
+    activeRoom = room;
+    document.getElementById('staffRoomTitle').textContent = room.label;
+    staffEmpty.hidden = true;
+    staffRoom.hidden = false;
+    staffMessages.replaceChildren();
+    staffError.textContent = '';
+    loadedMessageIds.clear();
+    document.querySelectorAll('.conversation-item').forEach(function(item) {
+      item.classList.toggle('active', Number(item.dataset.roomId) === Number(room.id));
+    });
+    refreshRoom();
+    setTab('staff');
+  }
+
+  function addRoomToList(room) {
+    var empty = document.getElementById('noConversations');
+    if (empty) empty.remove();
+    var item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'conversation-item';
+    item.dataset.roomId = room.id;
+    item.dataset.roomUrl = room.url;
+    item.dataset.roomLabel = room.label;
+    var title = document.createElement('span');
+    title.className = 'd-block fw-semibold text-truncate';
+    title.textContent = room.label;
+    var preview = document.createElement('span');
+    preview.className = 'conversation-preview d-block';
+    preview.textContent = 'No messages yet';
+    item.append(title, preview);
+    document.getElementById('conversationList').prepend(item);
+    return item;
+  }
+
+  document.getElementById('conversationList').addEventListener('click', function(event) {
+    var item = event.target.closest('.conversation-item');
+    if (!item) return;
+    selectRoom({
+      id: item.dataset.roomId,
+      url: item.dataset.roomUrl,
+      label: item.dataset.roomLabel
+    });
+  });
+
+  async function createRoom(kind) {
+    var errorBox = document.getElementById('createChatError');
+    errorBox.textContent = '';
+    var recipients;
+    var payload = { kind: kind };
+    if (kind === 'direct') {
+      var directId = document.getElementById('directRecipient').value;
+      if (!directId) {
+        errorBox.textContent = 'Choose a colleague first.';
+        return;
+      }
+      recipients = [Number(directId)];
+    } else {
+      payload.name = document.getElementById('groupName').value.trim();
+      recipients = Array.from(document.getElementById('groupRecipients').selectedOptions)
+        .map(function(option) { return Number(option.value); });
+    }
+    payload.recipients = recipients;
+    try {
+      var room = await postJson(createUrl, payload);
+      var item = document.querySelector('.conversation-item[data-room-id="' + room.id + '"]');
+      if (!item) item = addRoomToList(room);
+      else {
+        item.dataset.roomUrl = room.url;
+        item.dataset.roomLabel = room.label;
+      }
+      selectRoom({ id: room.id, url: room.url, label: room.label });
+    } catch (error) {
+      errorBox.textContent = error.message;
+    }
+  }
+  document.getElementById('startDirect').addEventListener('click', function() { createRoom('direct'); });
+  document.getElementById('createGroup').addEventListener('click', function() { createRoom('group'); });
+
+  document.getElementById('staffMessageForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    if (!activeRoom) return;
+    var input = document.getElementById('staffMessageInput');
+    var send = document.getElementById('staffMessageSend');
+    var body = input.value.trim();
+    if (!body) return;
+    staffError.textContent = '';
+    send.disabled = true;
+    try {
+      var message = await postJson(activeRoom.url, { message: body });
+      renderStaffMessage(message);
+      input.value = '';
+    } catch (error) {
+      staffError.textContent = error.message;
+    } finally {
+      send.disabled = false;
+      input.focus();
+    }
+  });
+
+  window.setInterval(function() {
+    if (!document.getElementById('staffPanel').hidden && activeRoom) refreshRoom();
+  }, 5000);
+})();
+</script>
+{% endblock %}

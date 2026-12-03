@@ -16,16 +16,24 @@ class CrimeCategoryForm(forms.ModelForm):
             Row(Column('name', css_class='col-md-6'), Column('code', css_class='col-md-3'), Column('severity', css_class='col-md-3')),
             'description',
             'is_active',
-            Submit('submit', 'Save Category', css_class='btn btn-primary'),
+            Submit('submit', 'Save Offence', css_class='btn btn-primary'),
         )
 
 
 class CrimeCaseForm(forms.ModelForm):
+    mo_tags = forms.ModelMultipleChoiceField(
+        queryset=None,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label='Modus operandi tags',
+    )
+
     class Meta:
         model = CrimeCase
         fields = [
             'station', 'district', 'region', 'category', 'offence',
             'date_reported', 'date_occurred', 'time_occurred',
+            'time_of_day', 'weapon_type',
             'victim_name', 'victim_gender', 'victim_age', 'victim_occupation', 'victim_contact', 'victim_nationality',
             'suspect_name', 'suspect_gender', 'suspect_age', 'suspect_description', 'suspect_arrested',
             'village', 'parish', 'sub_county', 'latitude', 'longitude',
@@ -47,11 +55,19 @@ class CrimeCaseForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
+        from ai_engine.models import MOTag
+        self.fields['mo_tags'].queryset = MOTag.objects.filter(is_active=True).order_by('category', 'name')
+        if self.instance.pk:
+            self.fields['mo_tags'].initial = MOTag.objects.filter(case_mo__case=self.instance)
         if user:
             if user.station:
                 self.fields['station'].initial = user.station
                 self.fields['district'].initial = user.district
                 self.fields['region'].initial = user.region
+
+        # Terminology swap labels (DB field names preserved under Option B)
+        self.fields['category'].label = 'Offence'
+        self.fields['offence'].label = 'Category'
 
         self.helper = FormHelper()
         self.helper.layout = Layout(
@@ -63,6 +79,7 @@ class CrimeCaseForm(forms.ModelForm):
             Fieldset('🔴 Crime Details',
                 Row(Column('category', css_class='col-md-6'), Column('offence', css_class='col-md-6')),
                 Row(Column('date_reported', css_class='col-md-4'), Column('date_occurred', css_class='col-md-4'), Column('time_occurred', css_class='col-md-4')),
+                Row(Column('time_of_day', css_class='col-md-6'), Column('weapon_type', css_class='col-md-6')),
                 Row(Column('status', css_class='col-md-4'), Column('investigating_officer', css_class='col-md-4'), Column('investigating_officer_rank', css_class='col-md-4')),
                 'narrative',
             ),
@@ -74,6 +91,9 @@ class CrimeCaseForm(forms.ModelForm):
                 Row(Column('suspect_name', css_class='col-md-4'), Column('suspect_gender', css_class='col-md-2'), Column('suspect_age', css_class='col-md-2'), Column('suspect_arrested', css_class='col-md-4')),
                 'suspect_description',
             ),
+            Fieldset('🧩 Modus Operandi',
+                'mo_tags',
+            ),
             Fieldset('⚖️ Legal & Property',
                 'witnesses',
                 Row(Column('property_lost', css_class='col-md-8'), Column('property_value', css_class='col-md-2'), Column('property_recovered', css_class='col-md-2')),
@@ -82,6 +102,20 @@ class CrimeCaseForm(forms.ModelForm):
             HTML('<hr>'),
             Submit('submit', 'Save Crime Case', css_class='btn btn-danger btn-lg'),
         )
+
+    def save(self, commit=True):
+        from ai_engine.models import CaseMO
+        case = super().save(commit=commit)
+        if commit:
+            selected_tags = self.cleaned_data['mo_tags']
+            CaseMO.objects.filter(case=case).exclude(tag__in=selected_tags).delete()
+            existing_ids = set(CaseMO.objects.filter(case=case).values_list('tag_id', flat=True))
+            CaseMO.objects.bulk_create([
+                CaseMO(case=case, tag=tag)
+                for tag in selected_tags
+                if tag.pk not in existing_ids
+            ], ignore_conflicts=True)
+        return case
 
 
 class EvidenceForm(forms.ModelForm):
@@ -114,12 +148,15 @@ class OffenceForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Terminology swap label (DB field name preserved)
+        self.fields['category'].label = 'Offence'
+
         self.helper = FormHelper()
         self.helper.layout = Layout(
             Row(Column('category', css_class='col-md-6'), Column('penal_code', css_class='col-md-6')),
             'name',
             'description',
-            Submit('submit', 'Save Offence', css_class='btn btn-primary px-4'),
+            Submit('submit', 'Save Category', css_class='btn btn-primary px-4'),
         )
 
 
@@ -127,7 +164,7 @@ class CaseFilterForm(forms.Form):
     q = forms.CharField(required=False, label='Search', widget=forms.TextInput(attrs={'placeholder': 'Case number, victim, suspect...'}))
     region = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Regions')
     district = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Districts')
-    category = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Categories')
+    category = forms.ModelChoiceField(queryset=None, required=False, empty_label='All Offences')
     status = forms.ChoiceField(choices=[('', 'All Statuses')] + CrimeCase.STATUS_CHOICES, required=False)
     year = forms.IntegerField(required=False, min_value=2000, max_value=2099)
     month = forms.IntegerField(required=False, min_value=1, max_value=12)

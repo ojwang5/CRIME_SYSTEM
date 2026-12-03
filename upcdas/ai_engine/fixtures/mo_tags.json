@@ -1,0 +1,14 @@
+[
+  {"model": "ai_engine.motag", "pk": 1, "fields": {"category": "entry", "name": "Unlocked door", "code": "unlocked_door", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 2, "fields": {"category": "entry", "name": "Forced door", "code": "forced_door", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 3, "fields": {"category": "entry", "name": "Roof entry", "code": "roof_entry", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 4, "fields": {"category": "approach", "name": "Night approach", "code": "night_approach", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 5, "fields": {"category": "disguise", "name": "Face mask", "code": "face_mask", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 6, "fields": {"category": "vehicle", "name": "Motorcycle", "code": "motorcycle", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 7, "fields": {"category": "vehicle", "name": "Motor vehicle", "code": "motor_vehicle", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 8, "fields": {"category": "victim_type", "name": "Residential", "code": "residential", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 9, "fields": {"category": "victim_type", "name": "Commercial", "code": "commercial", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 10, "fields": {"category": "weapon_family", "name": "Firearm", "code": "firearm", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 11, "fields": {"category": "weapon_family", "name": "Blade", "code": "blade", "is_active": true}},
+  {"model": "ai_engine.motag", "pk": 12, "fields": {"category": "weapon_family", "name": "Blunt object", "code": "blunt_object", "is_active": true}}
+]

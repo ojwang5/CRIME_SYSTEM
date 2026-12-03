@@ -10,8 +10,8 @@
 {% block content %}
 <div class="d-flex justify-content-between mb-3 align-items-center flex-wrap gap-2">
   <form method="get" class="d-flex gap-2 flex-wrap">
-    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search station…" value="{{ request.GET.q }}" style="width:180px;">
-    <select name="region" class="form-select form-select-sm" style="width:180px;">
+    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search station…" value="{{ request.GET.q }}" style="width:180px;min-width:150px;max-width:100%;">
+    <select name="region" class="form-select form-select-sm" style="width:180px;min-width:150px;max-width:100%;">
       <option value="">All Regions</option>
       {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
     </select>
@@ -24,7 +24,7 @@
 </div>
 
 {% if stations_geo != "[]" %}
-<div id="stationMap" style="height:280px;border-radius:.75rem;margin-bottom:1rem;"></div>
+<div id="stationMap" class="station-list-map" style="height:280px;min-height:240px;border-radius:.75rem;margin-bottom:1rem;"></div>
 {% endif %}
 
 <div class="card">
@@ -61,11 +61,14 @@
 
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script id="stationsGeo" type="application/json">{{ stations_geo|safe }}</script>
 <script>
-const stationsGeo = {{ stations_geo|safe }};
+const stationsGeo = JSON.parse(document.getElementById('stationsGeo').textContent);
 if (stationsGeo.length && document.getElementById('stationMap')) {
   var map = L.map('stationMap').setView([1.3733, 32.2903], 7);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: '© Esri, HERE, Garmin, OpenStreetMap contributors'
+  }).addTo(map);
   var icon = L.divIcon({
     html: '<div style="background:#1B3A6B;color:#F0A500;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #F0A500;">🏛</div>',
     className: '', iconSize: [24, 24], iconAnchor: [12, 12]

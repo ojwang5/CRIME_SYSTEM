@@ -8,6 +8,7 @@ class User(AbstractUser):
     ROLE_REGIONAL = 'regional_officer'
     ROLE_DISTRICT = 'district_officer'
     ROLE_STATION = 'station_registrar'
+    ROLE_INTELLIGENCE = 'intelligence'
 
     ROLE_CHOICES = [
         (ROLE_SUPER_ADMIN, 'Super Administrator'),
@@ -15,6 +16,7 @@ class User(AbstractUser):
         (ROLE_REGIONAL, 'Regional Crime Officer'),
         (ROLE_DISTRICT, 'District Crime Officer'),
         (ROLE_STATION, 'Station Crime Registrar'),
+        (ROLE_INTELLIGENCE, 'Intelligence Officer'),
     ]
 
     role = models.CharField(max_length=30, choices=ROLE_CHOICES, default=ROLE_STATION)
@@ -63,6 +65,10 @@ class User(AbstractUser):
     @property
     def is_station_registrar(self):
         return self.role == self.ROLE_STATION
+
+    @property
+    def is_intelligence(self):
+        return self.role == self.ROLE_INTELLIGENCE
 
     @property
     def can_manage(self):

@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}Patrol Planner – UPCDAS{% endblock %}
+{% block page_title %}Patrol Planner{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  #patrolMap { 
+    height: 420px;
+    border-radius: .8rem; 
+  }
+  .day-col { 
+    background:#fff;
+     border-radius:.8rem; 
+     box-shadow:0 1px 8px rgba(0,0,0,.07);
+    height:100%; 
+  }
+  .day-col-head { 
+    padding:.7rem 1rem; 
+    border-bottom:1px solid #eef2f7; 
+    font-weight:800;
+    color:#1B3A6B; 
+    font-size:.84rem; 
+    text-transform:uppercase; 
+    letter-spacing:.06em;
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center; 
+  }
+  .plan-item { 
+    padding:.65rem .9rem;
+     border-bottom:1px solid #f1f5f9;
+     }
+  .plan-item:last-child { 
+    border-bottom:none; 
+  }
+  .plan-window { 
+    font-weight:800; 
+    color:#0f172a; 
+    font-size:.82rem;
+   }
+  .plan-meta {
+     font-size:.72rem; 
+     color:#64748b;
+     }
+  .prio-chip { 
+    font-size:.6rem; 
+    font-weight:800; 
+    padding:.16rem .45rem;
+     border-radius:.28rem;
+    text-transform:uppercase; 
+    letter-spacing:.04em; 
+  }
+  .prio-high {
+     background:#fee2e2; 
+     color:#991b1b; 
+    }
+  .prio-medium { 
+    background:#fef3c7; 
+    color:#92400e; 
+  }
+  .prio-low { 
+    background:#e2e8f0; 
+    color:#475569;
+     }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Planned windows</div>
+    <div class="fs-3 fw-bold">{{ stats.total }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">High priority</div>
+    <div class="fs-3 fw-bold" style="color:#b91c1c;">{{ stats.high }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Districts covered</div>
+    <div class="fs-3 fw-bold">{{ stats.districts }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Evening deployments</div>
+    <div class="fs-3 fw-bold" style="color:#b45309;">{{ stats.evening }}</div></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-geo me-2" style="color:#1B3A6B;"></i>Patrol deployment map</span>
+    <span class="text-muted" style="font-size:.74rem;">Circles show suggested coverage points</span>
+  </div>
+  <div class="card-body p-2"><div id="patrolMap"></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1">Day of week</label>
+        <select name="day" class="form-select form-select-sm">
+          <option value="">All days</option>
+          {% for day in day_names %}
+          <option value="{{ forloop.counter0 }}" {% if selected_day == forloop.counter0|stringformat:"s" %}selected{% endif %}>{{ day }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1">Priority</label>
+        <select name="priority" class="form-select form-select-sm">
+          <option value="">Any priority</option>
+          <option value="high" {% if selected_priority == 'high' %}selected{% endif %}>High</option>
+          <option value="medium" {% if selected_priority == 'medium' %}selected{% endif %}>Medium</option>
+          <option value="low" {% if selected_priority == 'low' %}selected{% endif %}>Low</option>
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-sm btn-upf flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply</button>
+        <a href="{% url 'intelligence:patrol' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for day, day_plans in grouped_plans.items %}
+  <div class="col-lg-6 col-xxl-4">
+    <div class="day-col">
+      <div class="day-col-head">
+        <span>{{ day }}</span>
+        <span class="badge bg-light text-dark">{{ day_plans|length }}</span>
+      </div>
+      {% for plan in day_plans %}
+      <div class="plan-item">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="plan-window">{{ plan.hour_start|stringformat:"02d" }}:00–{{ plan.hour_end|stringformat:"02d" }}:59</div>
+            <div class="plan-meta"><strong>{{ plan.district.name }}</strong> · {{ plan.district.region.name }}</div>
+          </div>
+          <span class="prio-chip prio-{{ plan.priority }}">{{ plan.get_priority_display }}</span>
+        </div>
+        <div class="plan-meta mt-1">
+          <i class="bi bi-bullseye me-1" style="color:#D4A017;"></i>{{ plan.expected_category.name|default:"General patrol" }}
+          · {{ plan.confidence|floatformat:0 }}% confidence
+        </div>
+        {% if plan.rationale %}<div class="plan-meta mt-1">{{ plan.rationale }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="card"><div class="card-body text-center text-muted py-5">
+      <i class="bi bi-calendar-x d-block mb-2" style="font-size:2.2rem;color:#cbd5e1;"></i>
+      No patrol plans match the current filters.
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script id="patrolData" type="application/json">{{ plans_json|safe }}</script>
+<script>
+(function () {
+  const plans = JSON.parse(document.getElementById('patrolData').textContent);
+  const map = L.map('patrolMap').setView([1.3733, 32.2903], 7);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors'
+  }).addTo(map);
+
+  const colors = { high: '#dc2626', medium: '#f59e0b', low: '#0ea5e9' };
+  const bounds = [];
+  plans.forEach(function (plan) {
+    if (plan.latitude == null || plan.longitude == null) return;
+    const color = colors[plan.priority] || '#64748b';
+    const marker = L.circleMarker([plan.latitude, plan.longitude], {
+      radius: 9, color: color, weight: 2, fillColor: color, fillOpacity: .75
+    }).addTo(map);
+    marker.bindPopup(
+      '<strong>' + plan.district + '</strong><br>' +
+      plan.day + ' · ' + plan.window + '<br>' +
+      (plan.category || 'General patrol') + '<br>' +
+      'Confidence ' + plan.confidence + '% · ' + plan.priority + ' priority' +
+      (plan.rationale ? '<br><em>' + plan.rationale + '</em>' : '')
+    );
+    bounds.push([plan.latitude, plan.longitude]);
+  });
+  if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ case.case_number }} – Case Intelligence{% endblock %}
+{% block page_title %}Case Intelligence{% endblock %}
+
+{% block extra_head %}
+<style>
+  .case-hero { background:#fff; border-radius:.9rem; box-shadow:0 1px 10px rgba(0,0,0,.08);
+    border-top:4px solid #1B3A6B; padding:1.25rem 1.4rem; }
+  .case-chip { font-size:.7rem; font-weight:700; padding:.25rem .6rem; border-radius:999px;
+    background:#eef2ff; color:#3730a3; }
+  .metric-box { border:1px solid #e2e8f0; border-radius:.7rem; padding:.85rem 1rem; height:100%; }
+  .metric-box .k { font-size:.66rem; text-transform:uppercase; letter-spacing:.08em; color:#64748b; font-weight:700; }
+  .metric-box .v { font-size:1.35rem; font-weight:800; color:#0f172a; line-height:1.15; }
+  .prob-row { display:flex; align-items:center; gap:.6rem; padding:.28rem 0; }
+  .prob-row .name { width:150px; font-size:.8rem; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .prob-track { flex:1; height:8px; background:#eef2f7; border-radius:4px; overflow:hidden; }
+  .prob-track span { display:block; height:100%; background:#1B3A6B; border-radius:4px; }
+  .reason-card { border-left:4px solid #D4A017; background:#fffdf5; border-radius:.5rem;
+    padding:.7rem .85rem; margin-bottom:.55rem; }
+  .reason-card .grp { font-size:.64rem; text-transform:uppercase; letter-spacing:.08em;
+    color:#b45309; font-weight:800; }
+  .reason-card .txt { font-size:.84rem; color:#1e293b; }
+  .shap-note { font-size:.78rem; color:#475569; background:#f8fafc; border-radius:.5rem; padding:.6rem .8rem; }
+  .factor-line { display:flex; justify-content:space-between; font-size:.8rem; padding:.3rem 0; border-bottom:1px dashed #e2e8f0; }
+  .factor-line:last-child { border-bottom:none; }
+  .prio-urgent { background:#fee2e2; color:#991b1b; }
+  .prio-priority { background:#fef3c7; color:#92400e; }
+  .prio-routine { background:#e2e8f0; color:#475569; }
+  .link-item { display:flex; justify-content:space-between; align-items:center;
+    padding:.55rem .2rem; border-bottom:1px solid #f1f5f9; font-size:.82rem; }
+  .link-item:last-child { border-bottom:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="case-hero mb-4">
+  <div class="d-flex flex-wrap justify-content-between gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="case-chip">{{ case.case_number }}</span>
+        <span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span>
+      </div>
+      <h4 class="fw-bold mb-1">{{ case.category.name }}</h4>
+      <div class="text-muted" style="font-size:.84rem;">
+        <i class="bi bi-building me-1"></i>{{ case.station.name }}
+        <span class="mx-2">·</span>
+        <i class="bi bi-geo-alt me-1"></i>{{ case.district.name }}, {{ case.region.name }}
+        <span class="mx-2">·</span>
+        <i class="bi bi-calendar3 me-1"></i>{{ case.date_occurred|date:"d M Y" }}
+        {% if case.time_occurred %}at {{ case.time_occurred|time:"H:i" }}{% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-start">
+      <a href="{% url 'intelligence:case_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
+      <a href="{% url 'crimes:case_detail' case.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-text me-1"></i>Open record</a>
+      <form method="post" action="{% url 'intelligence:generate_brief' case.pk %}"
+            onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span>Drafting…';">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-upf"><i class="bi bi-journal-text me-1"></i>Generate CID brief</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Headline assessment -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header py-3"><i class="bi bi-bullseye me-2" style="color:#1B3A6B;"></i>Offence assessment</div>
+      <div class="card-body">
+        {% if prediction %}
+        <div class="d-flex align-items-baseline gap-2">
+          <div class="fs-4 fw-bold" style="color:#1B3A6B;">{{ prediction.predicted_category.name|default:"Unclassified" }}</div>
+          <span class="text-muted" style="font-size:.8rem;">{{ confidence_percent }}% confidence</span>
+        </div>
+        <div class="progress my-2" style="height:8px;">
+          <div class="progress-bar" style="width:{{ confidence_percent }}%;background:{% if confidence_band == 'high' %}#10b981{% elif confidence_band == 'medium' %}#f59e0b{% else %}#94a3b8{% endif %};"></div>
+        </div>
+        <div class="text-muted mb-3" style="font-size:.74rem;">
+          Recorded as {{ case.category.name }}. Assessment produced by {{ prediction.base_model|default:"Random forest + XGBoost" }}.
+        </div>
+        <div class="fw-semibold small text-uppercase text-muted mb-1" style="letter-spacing:.06em;font-size:.64rem;">Ranked alternatives</div>
+        {% for item in probabilities|slice:":5" %}
+        <div class="prob-row">
+          <div class="name" title="{{ item.category }}">{{ item.category }}</div>
+          <div class="prob-track"><span style="width:{% widthratio item.probability 1 100 %}%;"></span></div>
+          <div style="font-size:.72rem;width:36px;text-align:right;">{% widthratio item.probability 1 100 %}%</div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-muted py-4 text-center">
+          <i class="bi bi-exclamation-circle d-block mb-2" style="font-size:1.8rem;color:#cbd5e1;"></i>
+          The offence model has not assessed this case yet.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header py-3"><i class="bi bi-bell me-2" style="color:#1B3A6B;"></i>Alert priority</div>
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div>
+            <div class="metric-box-k text-uppercase text-muted fw-bold" style="font-size:.64rem;letter-spacing:.08em;">Rule score</div>
+            <div class="fs-3 fw-bold">{{ sms_result.score }}<span class="fs-6 text-muted">/100</span></div>
+          </div>
+          <span class="prio-{{ sms_result.priority }}" style="font-size:.72rem;font-weight:800;padding:.3rem .7rem;border-radius:999px;">
+            {{ sms_result.priority|upper }}
+          </span>
+        </div>
+        <div class="mb-2" style="font-size:.8rem;color:#475569;">{{ sms_result.message }}</div>
+        <div class="text-muted mb-2" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;">Why this score</div>
+        {% for factor in sms_result.factors %}
+        <div class="factor-line">
+          <span>{{ factor.rule }}{% if factor.detail %} <span class="text-muted">· {{ factor.detail }}</span>{% endif %}</span>
+          <span class="fw-semibold">+{{ factor.points }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header py-3"><i class="bi bi-person-badge me-2" style="color:#1B3A6B;"></i>Suspect and context</div>
+      <div class="card-body">
+        <div class="metric-box mb-2">
+          <div class="k">Named suspect</div>
+          <div class="v" style="font-size:1rem;">{{ case.suspect_name|default:"Not identified" }}</div>
+          {% if offender %}
+          <div class="mt-1" style="font-size:.76rem;">
+            Repeat-offender risk
+            <span class="fw-bold" style="color:{% if offender.risk_level == 'critical' %}#991b1b{% elif offender.risk_level == 'high' %}#dc2626{% elif offender.risk_level == 'medium' %}#d97706{% else %}#059669{% endif %};">
+              {{ offender.risk_probability|floatformat:2 }}
+            </span>
+            · {{ offender.get_risk_level_display }}
+          </div>
+          {% else %}
+          <div class="text-muted mt-1" style="font-size:.76rem;">No offender profile on file.</div>
+          {% endif %}
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><div class="metric-box"><div class="k">District hotspot</div><div class="v" style="font-size:1.05rem;">{{ hotspot_risk }}/100</div></div></div>
+          <div class="col-6"><div class="metric-box"><div class="k">Linked cases</div><div class="v" style="font-size:1.05rem;">{{ links|length }}</div></div></div>
+        </div>
+        {% if offender %}
+        <a href="{% url 'intelligence:offender_detail' offender.pk %}" class="btn btn-sm btn-outline-primary w-100 mt-2">
+          <i class="bi bi-person-lines-fill me-1"></i>Open offender profile
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Explanations -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bar-chart-steps me-2" style="color:#1B3A6B;"></i>What drove the assessment (SHAP)</span>
+        {% if shap %}<span class="model-tag">base {{ shap.base_value|floatformat:2 }}</span>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if shap_features %}
+        <div class="chart-container" style="height:280px;"><canvas id="shapChart"></canvas></div>
+        <div class="shap-note mt-3">{{ shap.narrative }}</div>
+        {% else %}
+        <div class="text-muted text-center py-5">No SHAP explanation has been stored for this case.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header py-3"><i class="bi bi-list-ol me-2" style="color:#1B3A6B;"></i>Top three reasons (LIME)</div>
+      <div class="card-body">
+        {% for item in lime_features|slice:":3" %}
+        <div class="reason-card">
+          <div class="grp">{{ item.group|default:"case detail" }}</div>
+          <div class="txt"><strong>{{ item.label }}</strong> was <em>{{ item.display_value }}</em>
+            <span class="text-muted">({{ item.contribution|floatformat:3 }})</span>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-muted text-center py-5">
+          <i class="bi bi-sliders d-block mb-2" style="font-size:1.8rem;color:#cbd5e1;"></i>
+          No local explanation has been stored for this case.
+        </div>
+        {% endfor %}
+        {% if lime %}
+        <div class="shap-note mt-2" style="font-size:.76rem;">{{ lime.narrative }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Links and briefs -->
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-diagram-3 me-2" style="color:#1B3A6B;"></i>Similar and linked cases</span>
+        <a href="{% url 'intelligence:links' %}" class="btn btn-sm btn-outline-primary">Review queue</a>
+      </div>
+      <div class="card-body">
+        {% for link in links %}
+        {% if link.case_a_id == case.pk %}
+          {% with other=link.case_b %}
+          <div class="link-item">
+            <div>
+              <a class="fw-semibold text-decoration-none" href="{% url 'intelligence:case_detail' other.pk %}">{{ other.case_number }}</a>
+              <div class="text-muted" style="font-size:.72rem;">{{ other.category.name }} · {{ other.district.name }} · {{ other.date_reported|date:"d M Y" }}</div>
+              <div class="text-muted" style="font-size:.72rem;">{{ link.explanation }}</div>
+            </div>
+            <div class="text-end">
+              <span class="badge {% if link.score >= 85 %}bg-success{% elif link.score >= 70 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ link.score }}%</span>
+              <div class="text-muted mt-1" style="font-size:.66rem;">{{ link.get_status_display }}</div>
+            </div>
+          </div>
+          {% endwith %}
+        {% else %}
+          {% with other=link.case_a %}
+          <div class="link-item">
+            <div>
+              <a class="fw-semibold text-decoration-none" href="{% url 'intelligence:case_detail' other.pk %}">{{ other.case_number }}</a>
+              <div class="text-muted" style="font-size:.72rem;">{{ other.category.name }} · {{ other.district.name }} · {{ other.date_reported|date:"d M Y" }}</div>
+              <div class="text-muted" style="font-size:.72rem;">{{ link.explanation }}</div>
+            </div>
+            <div class="text-end">
+              <span class="badge {% if link.score >= 85 %}bg-success{% elif link.score >= 70 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ link.score }}%</span>
+              <div class="text-muted mt-1" style="font-size:.66rem;">{{ link.get_status_display }}</div>
+            </div>
+          </div>
+          {% endwith %}
+        {% endif %}
+        {% empty %}
+        <div class="text-muted text-center py-4">No similar cases above the review threshold.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header py-3"><i class="bi bi-file-earmark-richtext me-2" style="color:#1B3A6B;"></i>CID briefs</div>
+      <div class="card-body">
+        {% for brief in briefs %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div>
+            <a class="fw-semibold text-decoration-none" href="{% url 'intelligence:brief_detail' brief.pk %}">{{ brief.title }}</a>
+            <div class="text-muted" style="font-size:.72rem;">{{ brief.created_at|date:"d M Y H:i" }} · {{ brief.model_name }}</div>
+          </div>
+          <span class="badge {% if brief.status == 'final' %}bg-success{% else %}bg-secondary{% endif %}">{{ brief.get_status_display }}</span>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-journal-plus d-block mb-2" style="font-size:1.8rem;color:#cbd5e1;"></i>
+          No brief has been drafted for this case. Use the button above to prepare one.
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script id="shapData" type="application/json">{{ shap_chart|safe }}</script>
+<script>
+(function () {
+  const el = document.getElementById('shapChart');
+  if (!el) return;
+  const data = JSON.parse(document.getElementById('shapData').textContent);
+  const colors = data.values.map(v => v >= 0 ? 'rgba(192,57,43,.82)' : 'rgba(27,58,107,.78)');
+  window.chartInstances['shapChart'] = new Chart(el, {
+    type: 'bar',
+    data: {
+      labels: data.labels,
+      datasets: [{ data: data.values, backgroundColor: colors, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { afterLabel: ctx => 'Case value: ' + (data.display[ctx.dataIndex] || '—') } }
+      },
+      scales: {
+        x: { grid: { color: '#f1f5f9' }, title: { display: true, text: 'Push away from the base score', font: { size: 10 } } },
+        y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

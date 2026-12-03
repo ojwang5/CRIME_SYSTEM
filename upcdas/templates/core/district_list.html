@@ -2,9 +2,9 @@
 {% block title %}Districts – UPCDAS{% endblock %}
 {% block page_title %}Uganda Districts{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between mb-3 align-items-center">
-  <form method="get" class="d-flex gap-2">
-    <select name="region" class="form-select form-select-sm" style="width:220px;">
+<div class="d-flex justify-content-between mb-3 align-items-center flex-wrap gap-2">
+  <form method="get" class="d-flex gap-2 flex-wrap">
+    <select name="region" class="form-select form-select-sm" style="width:220px;min-width:180px;max-width:100%;">
       <option value="">All Regions</option>
       {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
     </select>

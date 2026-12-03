@@ -6,6 +6,8 @@ from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from .models import CrimeCategory, Offence
 from .forms import OffenceForm
+from core.models import ActivityLog
+from core.services import log_activity
 
 
 class SuperAdminMixin(UserPassesTestMixin):
@@ -13,7 +15,7 @@ class SuperAdminMixin(UserPassesTestMixin):
         return self.request.user.is_authenticated and self.request.user.is_super_admin
 
     def handle_no_permission(self):
-        messages.error(self.request, "Only Super Administrators can manage offences.")
+        messages.error(self.request, "Only Super Administrators can manage categories.")
         return redirect('analytics:dashboard')
 
 
@@ -46,7 +48,13 @@ class OffenceCreateView(SuperAdminMixin, LoginRequiredMixin, CreateView):
     success_url = reverse_lazy('crimes:offence_list')
 
     def form_valid(self, form):
-        messages.success(self.request, f'Offence "{form.instance.name}" created successfully.')
+        messages.success(self.request, f'Category "{form.instance.name}" created successfully.')
+        log_activity(
+            self.request, ActivityLog.ACTION_CREATE,
+            f'Created category "{form.instance.name}"',
+            module='offences', object_id=form.instance.pk,
+            object_repr=form.instance.name,
+        )
         return super().form_valid(form)
 
 
@@ -57,7 +65,13 @@ class OffenceUpdateView(SuperAdminMixin, LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('crimes:offence_list')
 
     def form_valid(self, form):
-        messages.success(self.request, f'Offence "{form.instance.name}" updated.')
+        messages.success(self.request, f'Category "{form.instance.name}" updated.')
+        log_activity(
+            self.request, ActivityLog.ACTION_UPDATE,
+            f'Updated category "{form.instance.name}"',
+            module='offences', object_id=form.instance.pk,
+            object_repr=form.instance.name,
+        )
         return super().form_valid(form)
 
 
@@ -67,5 +81,11 @@ class OffenceDeleteView(SuperAdminMixin, LoginRequiredMixin, DeleteView):
     success_url = reverse_lazy('crimes:offence_list')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Offence deleted.')
+        messages.success(self.request, 'Category deleted.')
+        log_activity(
+            self.request, ActivityLog.ACTION_DELETE,
+            f'Deleted category "{self.object.name}"',
+            module='offences', object_id=self.object.pk,
+            object_repr=self.object.name,
+        )
         return super().form_valid(form)

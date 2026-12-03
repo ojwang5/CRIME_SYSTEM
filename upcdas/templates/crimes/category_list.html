@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
-{% block title %}Crime Categories – UPCDAS{% endblock %}
-{% block page_title %}Crime Categories{% endblock %}
+{% block title %}Crime Offences – UPCDAS{% endblock %}
+{% block page_title %}Crime Offences{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between mb-3">
-  <span class="text-muted small">{{ categories.count }} categories</span>
-  <a href="{% url 'crimes:category_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Category</a>
+<div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
+  <span class="text-muted small">{{ categories.count }} offences</span>
+  <a href="{% url 'crimes:category_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Offence</a>
 </div>
 <div class="card">
   <div class="card-body p-0">
@@ -24,7 +24,7 @@
           <td><a href="{% url 'crimes:category_edit' cat.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-4">No categories yet. <a href="{% url 'crimes:category_create' %}">Add one.</a></td></tr>
+        <tr><td colspan="5" class="text-center text-muted py-4">No offences yet. <a href="{% url 'crimes:category_create' %}">Add one.</a></td></tr>
         {% endfor %}
       </tbody>
     </table>

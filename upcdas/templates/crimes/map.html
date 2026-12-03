@@ -1,34 +1,126 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Crime Map – UPCDAS{% endblock %}
 {% block page_title %}Crime Incident Map – Uganda{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<!-- Leaflet and plugins are served locally so the interface works without a CDN. -->
+<link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/leaflet/MarkerCluster.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/leaflet/MarkerCluster.Default.css' %}">
 <style>
-  #crimeMap { height: calc(100vh - 230px); min-height: 500px; border-radius: .75rem; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
-  .legend { background: rgba(255,255,255,.96); padding: 10px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size:.8rem; line-height: 1.8; }
-  .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-  .map-toolbar { background:#fff; border-radius: .75rem; padding: .75rem 1rem; box-shadow: 0 1px 6px rgba(0,0,0,.08); margin-bottom: .75rem; }
-  .layer-btn { border: 1.5px solid #e2e8f0; border-radius: .4rem; padding: .3rem .75rem; font-size: .78rem; cursor: pointer; background: #fff; transition: all .15s; }
+  #crimeMap {
+    height: calc(100vh - 245px);
+    min-height: 560px;
+    border-radius: .75rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,.12);
+    background: #eef2f7;
+    z-index: 1;
+  }
+  #crimeMap:fullscreen { height: 100vh; border-radius: 0; }
+  @media (max-width: 991.98px) {
+    #crimeMap { height: calc(100vh - 215px); min-height: 460px; }
+  }
+  @media (max-width: 575.98px) {
+    #crimeMap { height: calc(100vh - 280px); min-height: 360px; }
+  }
+
+  .map-toolbar {
+    background: #fff;
+    border-radius: .75rem;
+    padding: .7rem .85rem;
+    box-shadow: 0 1px 6px rgba(0,0,0,.08);
+    margin-bottom: .65rem;
+  }
+  .map-row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+  .map-row + .map-row { margin-top: .55rem; padding-top: .55rem; border-top: 1px solid #eef2f7; }
+
+  .layer-btn, .scope-btn {
+    border: 1.5px solid #e2e8f0;
+    border-radius: .4rem;
+    padding: .3rem .7rem;
+    font-size: .78rem;
+    cursor: pointer;
+    background: #fff;
+    transition: all .15s;
+    white-space: nowrap;
+  }
   .layer-btn.active { background: #1B3A6B; color: #fff; border-color: #1B3A6B; }
-  .layer-btn:hover:not(.active) { background: #f8fafc; border-color: #94a3b8; }
-  .scope-btn { border: 1.5px solid #e2e8f0; border-radius: .4rem; padding: .3rem .75rem; font-size: .78rem; cursor: pointer; background: #fff; transition: all .15s; }
+  .layer-btn:hover:not(.active), .scope-btn:hover:not(.active) { background: #f8fafc; border-color: #94a3b8; }
   .scope-btn.active { background: #D4A017; color: #fff; border-color: #D4A017; }
-  .stat-pill { display:inline-flex; align-items:center; gap:.4rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:999px; padding:.2rem .75rem; font-size:.76rem; }
+  .map-filter { min-width: 135px; width: auto; font-size: .8rem; }
+  .map-search { min-width: 190px; width: 220px; font-size: .8rem; }
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: .2rem .7rem;
+    font-size: .74rem;
+    white-space: nowrap;
+  }
+  .map-status { font-size: .74rem; color: #64748b; min-height: 1rem; }
+  .map-status strong { color: #1B3A6B; }
+  .map-offline-notice {
+    position: absolute;
+    left: 50%;
+    top: .6rem;
+    transform: translateX(-50%);
+    z-index: 800;
+    background: rgba(255, 251, 235, .96);
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    border-radius: .5rem;
+    padding: .35rem .8rem;
+    font-size: .74rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    display: none;
+    max-width: calc(100% - 2rem);
+    text-align: center;
+  }
+  .map-wrap { position: relative; }
+
+  .legend {
+    background: rgba(255,255,255,.96);
+    padding: 9px 12px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    font-size: .76rem;
+    line-height: 1.7;
+    color: #1e293b;
+    max-width: 210px;
+  }
+  .legend-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+  .leaflet-popup-content { font-size: .8rem; line-height: 1.5; }
+  .leaflet-popup-content .popup-title { font-size: .88rem; font-weight: 700; color: #1B3A6B; }
+  .leaflet-popup-content .popup-link {
+    display: inline-block; margin-top: .4rem; font-weight: 600; font-size: .76rem;
+    color: #1B3A6B; text-decoration: none;
+  }
+  .leaflet-popup-content .popup-link:hover { text-decoration: underline; }
+  .district-label {
+    background: rgba(27,58,107,.82); color: #fff; font-size: 10px; font-weight: 700;
+    border-radius: 9px; padding: 1px 6px; white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  }
+  @media (max-width: 575.98px) {
+    .map-filter, .map-search { min-width: 0; width: 100% !important; }
+    .map-row > * { flex: 1 1 auto; }
+    .map-row .vr, .map-row .map-spacer { display: none; }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<!-- ── Map Toolbar ─────────────────────────────────────────────── -->
+<!-- ── Map toolbar ───────────────────────────────────────────────── -->
 <div class="map-toolbar">
-  <div class="d-flex flex-wrap gap-2 align-items-center">
-
-    <!-- Layer toggle -->
-    <div class="d-flex gap-1 me-2">
-      <span class="text-muted small fw-semibold d-flex align-items-center me-1">Layer:</span>
+  <div class="map-row">
+    <div class="d-flex gap-1 align-items-center flex-wrap">
+      <span class="text-muted small fw-semibold">Layer:</span>
       <button class="layer-btn active" id="btnMarkers" onclick="setLayer('markers')">
         <i class="bi bi-geo-fill me-1"></i>Markers
       </button>
@@ -38,13 +130,18 @@
       <button class="layer-btn" id="btnBoth" onclick="setLayer('both')">
         <i class="bi bi-layers me-1"></i>Both
       </button>
+      <button class="layer-btn" id="btnBubbles" onclick="toggleBubbles()">
+        <i class="bi bi-circle me-1"></i>District bubbles
+      </button>
+      <button class="layer-btn" id="btnIntel" onclick="toggleIntel()">
+        <i class="bi bi-stars me-1"></i>Predictions
+      </button>
     </div>
 
     <div class="vr mx-1 d-none d-md-block"></div>
 
-    <!-- Scope -->
-    <div class="d-flex gap-1 me-2">
-      <span class="text-muted small fw-semibold d-flex align-items-center me-1">Scope:</span>
+    <div class="d-flex gap-1 align-items-center flex-wrap">
+      <span class="text-muted small fw-semibold">Scope:</span>
       <button class="scope-btn active" id="scopeCountry" onclick="setScope('country')">
         <i class="bi bi-globe me-1"></i>Country
       </button>
@@ -58,217 +155,768 @@
       </button>
     </div>
 
-    <div class="vr mx-1 d-none d-md-block"></div>
+    <div class="ms-auto d-flex gap-2 flex-wrap">
+      <span class="stat-pill"><i class="bi bi-geo-fill" style="color:#1B3A6B;"></i><span id="caseCount">0</span> cases</span>
+      <span class="stat-pill"><i class="bi bi-building" style="color:#D4A017;"></i><span id="stationCount">0</span> stations</span>
+      <span class="stat-pill"><i class="bi bi-fire" style="color:#dc2626;"></i><span id="hotspotCount">0</span> hotspots</span>
+      <span class="stat-pill"><i class="bi bi-clock-history" style="color:#7c3aed;"></i><span id="planCount">0</span> patrols</span>
+    </div>
+  </div>
 
-    <!-- Filters -->
+  <div class="map-row">
     {% if regions %}
-    <select id="filterRegion" class="form-select form-select-sm" style="width:160px;" onchange="applyFilters()">
+    <select id="filterRegion" class="form-select form-select-sm map-filter" onchange="onRegionChange()">
       <option value="">All Regions</option>
       {% for r in regions %}<option value="{{ r.name }}">{{ r.name }}</option>{% endfor %}
     </select>
     {% endif %}
 
     {% if districts %}
-    <select id="filterDistrict" class="form-select form-select-sm" style="width:160px;" onchange="applyFilters()">
+    <select id="filterDistrict" class="form-select form-select-sm map-filter" onchange="applyFilters(true)">
       <option value="">All Districts</option>
-      {% for d in districts %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}
+      {% for d in districts %}<option value="{{ d.name }}" data-region="{{ d.region.name }}">{{ d.name }}</option>{% endfor %}
     </select>
     {% endif %}
 
-    <select id="filterCat" class="form-select form-select-sm" style="width:160px;" onchange="applyFilters()">
+    <select id="filterCat" class="form-select form-select-sm map-filter" onchange="applyFilters(true)">
       <option value="">All Crime Types</option>
       {% for c in categories %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
     </select>
 
+    <select id="filterStatus" class="form-select form-select-sm map-filter" onchange="applyFilters(true)">
+      <option value="">All Statuses</option>
+      {% for value, label in status_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+
+    <input type="date" id="filterFrom" class="form-control form-control-sm map-filter" title="Reported from" onchange="applyFilters(true)">
+    <input type="date" id="filterTo" class="form-control form-control-sm map-filter" title="Reported to" onchange="applyFilters(true)">
+
+    <input type="search" id="filterSearch" class="form-control form-control-sm map-search"
+           placeholder="Search case, victim, place…" oninput="applyFilters(false)"
+           onkeydown="if(event.key==='Enter'){event.preventDefault();applyFilters(true);}">
+
     <button onclick="resetFilters()" class="btn btn-sm btn-outline-secondary">
       <i class="bi bi-x-circle me-1"></i>Reset
     </button>
+    <button onclick="fitSelection()" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-arrows-fullscreen me-1"></i>Fit selection
+    </button>
+    <button onclick="locateMe()" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-crosshair me-1"></i>My location
+    </button>
+    <button onclick="toggleFullscreen()" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrows-angle-expand me-1"></i>Fullscreen
+    </button>
+    <button onclick="exportCsv()" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </button>
+    <button onclick="window.upcdasAssistant && window.upcdasAssistant.open()" class="btn btn-sm btn-upf ms-auto">
+      <i class="bi bi-chat-dots me-1"></i>Ask the assistant
+    </button>
+  </div>
 
-    <!-- Stats -->
-    <div class="ms-auto d-flex gap-2 flex-wrap">
-      <span class="stat-pill"><i class="bi bi-geo-fill" style="color:#1B3A6B;"></i><span id="caseCount">0</span> cases</span>
-      <span class="stat-pill"><i class="bi bi-building" style="color:#D4A017;"></i><span id="stationCount">0</span> stations</span>
-    </div>
+  <div class="map-row" style="padding-top:.35rem;border-top:none;margin-top:.15rem;">
+    <span class="map-status" id="mapStatus">Loading map…</span>
   </div>
 </div>
 
 <!-- ── Map ───────────────────────────────────────────────────────── -->
-<div id="crimeMap"></div>
+<div class="map-wrap">
+  <div id="crimeMap"></div>
+  <div class="map-offline-notice" id="offlineNotice">
+    <i class="bi bi-wifi-off me-1"></i>Basemap tiles are unavailable. Showing the offline boundary view.
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="{% static 'leaflet/leaflet.js' %}"></script>
+<script src="{% static 'vendor/leaflet/leaflet.markercluster.js' %}"></script>
+<script src="{% static 'vendor/leaflet/leaflet-heat.js' %}"></script>
+<script id="crimeMapData" type="application/json">
+{"cases": {{ cases_json|safe }}, "stations": {{ stations_json|safe }}, "district_agg": {{ district_agg_json|safe }}, "hotspots": {{ hotspots_json|safe }}, "plans": {{ plans_json|safe }}, "initial_filters": {{ initial_filters_json|safe }}, "tile_url_template": "{{ tile_url_template|escapejs }}", "case_url_base": "{{ case_url_base|escapejs }}"}
+</script>
 <script>
-const casesData     = {{ cases_json|safe }};
-const stationsData  = {{ stations_json|safe }};
-const districtAgg   = {{ district_agg_json|safe }};
+(function () {
+  'use strict';
 
-// ── Map init ──────────────────────────────────────────────────────
-var map = L.map('crimeMap').setView([1.3733, 32.2903], 7);
+  var mapEl = document.getElementById('crimeMap');
+  var offlineNotice = document.getElementById('offlineNotice');
+  var statusEl = document.getElementById('mapStatus');
+  var OFFLINE_TILE = "{% static 'img/offline_tile.png' %}";
+  var UGANDA_GEOJSON = "{% static 'geo/uganda.json' %}";
+  var REGIONS_GEOJSON = "{% static 'geo/uganda_regions.json' %}";
+  var DISTRICTS_GEOJSON = "{% static 'geo/uganda_districts.json' %}";
 
-var baseOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '© OpenStreetMap contributors', maxZoom: 18
-});
-var baseSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-  attribution: '© Esri', maxZoom: 18
-});
-baseOsm.addTo(map);
-L.control.layers({ 'Street Map': baseOsm, 'Satellite': baseSatellite }, {}, { position: 'topright' }).addTo(map);
-
-// ── Layers ───────────────────────────────────────────────────────
-var crimeLayer   = L.markerClusterGroup({ maxClusterRadius: 40 });
-var stationLayer = L.layerGroup();
-var heatLayer    = null;
-
-var currentLayer = 'markers';  // markers | heatmap | both
-var currentScope = 'country';  // country | region | district
-var filteredData = casesData.slice();
-
-// ── Status colours ───────────────────────────────────────────────
-function statusColor(s) {
-  return { open:'#ef4444', active:'#f59e0b', pending:'#0ea5e9', court:'#8b5cf6', closed:'#10b981' }[s] || '#6b7280';
-}
-
-// ── Build heatmap points from current filtered data ───────────────
-function buildHeatPoints(data) {
-  return data.map(function(c) { return [c.latitude, c.longitude, 1.0]; });
-}
-
-// ── Draw crime markers ────────────────────────────────────────────
-function renderMarkers(data) {
-  crimeLayer.clearLayers();
-  data.forEach(function(c) {
-    var m = L.circleMarker([c.latitude, c.longitude], {
-      radius: 7, fillColor: statusColor(c.status), color: '#fff',
-      weight: 1.5, fillOpacity: 0.85
-    });
-    m.bindPopup(
-      '<div style="min-width:180px;font-size:.82rem;">' +
-      '<b style="font-size:.9rem;">' + c.case_number + '</b><br>' +
-      '<span style="color:#64748b;">' + (c.category__name || '') + '</span><br>' +
-      '<i class="bi bi-building"></i> ' + (c.district__name || '') +
-      ' &nbsp; <i class="bi bi-geo-alt"></i> ' + (c.region__name || '') + '<br>' +
-      '<span style="color:#94a3b8;font-size:.75rem;">' + (c.date_reported || '') + '</span>' +
-      ' &nbsp; <b style="color:' + statusColor(c.status) + ';">' + (c.status || '') + '</b>' +
-      '</div>'
-    );
-    crimeLayer.addLayer(m);
-  });
-}
-
-// ── Draw heatmap ─────────────────────────────────────────────────
-function renderHeatmap(data) {
-  if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
-  var pts = buildHeatPoints(data);
-  if (pts.length === 0) return;
-  heatLayer = L.heatLayer(pts, {
-    radius: 28, blur: 22, maxZoom: 12,
-    gradient: { 0.1: '#1e40af', 0.3: '#0ea5e9', 0.5: '#f59e0b', 0.75: '#ef4444', 1.0: '#7f1d1d' }
-  });
-  if (currentLayer === 'heatmap' || currentLayer === 'both') {
-    heatLayer.addTo(map);
-  }
-}
-
-// ── Station markers ───────────────────────────────────────────────
-var stationIcon = L.divIcon({
-  html: '<div style="background:#1B3A6B;color:#D4A017;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #D4A017;box-shadow:0 2px 6px rgba(0,0,0,.3);">🏛</div>',
-  className: '', iconSize: [24, 24], iconAnchor: [12, 12]
-});
-stationsData.forEach(function(s) {
-  L.marker([s.latitude, s.longitude], { icon: stationIcon })
-    .bindPopup('<b>' + s.name + '</b><br><span style="color:#64748b;">Code: ' + s.code + '</span><br>District: ' + s.district__name)
-    .addTo(stationLayer);
-});
-stationLayer.addTo(map);
-document.getElementById('stationCount').textContent = stationsData.length;
-
-// ── Layer toggle ─────────────────────────────────────────────────
-function setLayer(mode) {
-  currentLayer = mode;
-  ['markers','heatmap','both'].forEach(function(m) {
-    document.getElementById('btn' + m.charAt(0).toUpperCase() + m.slice(1)).classList.toggle('active', m === mode);
-  });
-  applyFilters();
-}
-
-// ── Scope toggle ──────────────────────────────────────────────────
-function setScope(scope) {
-  currentScope = scope;
-  ['country','region','district'].forEach(function(s) {
-    var el = document.getElementById('scope' + s.charAt(0).toUpperCase() + s.slice(1));
-    if (el) el.classList.toggle('active', s === scope);
-  });
-  applyFilters();
-}
-
-// ── Apply all active filters ──────────────────────────────────────
-function applyFilters() {
-  var region   = (document.getElementById('filterRegion')   || {}).value   || '';
-  var district = (document.getElementById('filterDistrict') || {}).value   || '';
-  var cat      = (document.getElementById('filterCat')      || {}).value   || '';
-
-  filteredData = casesData.filter(function(c) {
-    return (!region   || c.region__name   === region)
-        && (!district || c.district__name === district)
-        && (!cat      || c.category__name === cat);
-  });
-
-  // Remove layers
-  if (crimeLayer) map.removeLayer(crimeLayer);
-  if (heatLayer)  { map.removeLayer(heatLayer); heatLayer = null; }
-
-  if (currentLayer === 'markers' || currentLayer === 'both') {
-    renderMarkers(filteredData);
-    crimeLayer.addTo(map);
-  }
-  if (currentLayer === 'heatmap' || currentLayer === 'both') {
-    renderHeatmap(filteredData);
+  var raw;
+  try {
+    raw = JSON.parse(document.getElementById('crimeMapData').textContent);
+  } catch (err) {
+    mapEl.innerHTML = '<div class="p-4 text-danger">The map data could not be read. Please reload the page.</div>';
+    return;
   }
 
-  document.getElementById('caseCount').textContent = filteredData.length;
+  var casesData = raw.cases || [];
+  var stationsData = raw.stations || [];
+  var hotspotsData = raw.hotspots || [];
+  var plansData = raw.plans || [];
+  var initial = raw.initial_filters || {};
+  var TILE_TEMPLATE = raw.tile_url_template || '';
+  var CASE_URL_BASE = raw.case_url_base || '/crimes/cases/';
 
-  // Auto-fit map to data
-  if (filteredData.length > 0 && (region || district)) {
-    var pts = filteredData.map(function(c){ return [c.latitude, c.longitude]; });
-    try { map.fitBounds(L.latLngBounds(pts).pad(0.15)); } catch(e) {}
+  if (typeof L === 'undefined') {
+    mapEl.innerHTML =
+      '<div class="d-flex h-100 align-items-center justify-content-center text-center p-4">' +
+      '<div><i class="bi bi-map fs-2 text-secondary"></i>' +
+      '<div class="fw-bold mt-2">The map library could not load.</div>' +
+      '<div class="text-muted small mt-1">Leaflet is served from this application. ' +
+      'Check that <code>static/leaflet/leaflet.js</code> exists, then reload.</div></div></div>';
+    if (statusEl) statusEl.textContent = 'Map library unavailable.';
+    return;
   }
-}
 
-// ── Reset ─────────────────────────────────────────────────────────
-function resetFilters() {
-  ['filterRegion','filterDistrict','filterCat'].forEach(function(id) {
+  // ── Utilities ───────────────────────────────────────────────────
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function val(id) {
     var el = document.getElementById(id);
-    if (el) el.value = '';
+    return el ? el.value : '';
+  }
+  function setText(id, value) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+  function statusColor(status) {
+    return {
+      open: '#ef4444', active: '#f59e0b', pending: '#0ea5e9',
+      court: '#8b5cf6', closed: '#10b981', appealed: '#64748b'
+    }[status] || '#6b7280';
+  }
+
+  var HOTSPOT_COLORS = { low: '#10b981', medium: '#f59e0b', high: '#ef4444', critical: '#7f1d1d' };
+  var PLAN_COLORS = { high: '#7c3aed', medium: '#a855f7', low: '#c4b5fd' };
+
+  // ── Map and basemaps ────────────────────────────────────────────
+  var map = L.map('crimeMap', {
+    zoomControl: true,
+    preferCanvas: true,
+    minZoom: 3,
+    maxZoom: 18
+  }).setView([1.3733, 32.2903], 7);
+
+  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+  function tileLayer(style, attribution) {
+    var url = TILE_TEMPLATE.replace('{style}', style);
+    var layer = L.tileLayer(url, {
+      attribution: attribution,
+      maxZoom: 18,
+      minZoom: 3,
+      detectRetina: true,
+      crossOrigin: true,
+      errorTileUrl: OFFLINE_TILE
+    });
+    layer._upcdasStyle = style;
+    return layer;
+  }
+
+  var basePositron = tileLayer('positron', '© OpenStreetMap contributors © CARTO');
+  var baseVoyager = tileLayer('voyager', '© OpenStreetMap contributors © CARTO');
+  var baseDark = tileLayer('dark', '© OpenStreetMap contributors © CARTO');
+  var baseSatellite = tileLayer('satellite', 'Imagery © Esri, Maxar, Earthstar Geographics');
+  basePositron.addTo(map);
+
+  // The tile proxy always answers (a local grey tile when offline), so the map
+  // cannot tell from a tile error alone. Probe one tile and read the header the
+  // proxy sets when it had to fall back.
+  function setOfflineNotice(offline) {
+    if (offlineNotice) offlineNotice.style.display = offline ? 'block' : 'none';
+  }
+  function probeBasemap(retry) {
+    if (!TILE_TEMPLATE) return Promise.resolve(false);
+    var probe = TILE_TEMPLATE
+      .replace('{style}', 'positron')
+      .replace('{z}', '5').replace('{x}', '17').replace('{y}', '19');
+    if (retry) probe += (probe.indexOf('?') === -1 ? '?' : '&') + 'retry=1';
+    return fetch(probe, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (response) {
+        var offline = response.headers.get('X-Map-Offline') === '1';
+        setOfflineNotice(offline);
+        return !offline;
+      })
+      .catch(function () {
+        setOfflineNotice(!navigator.onLine);
+        return false;
+      });
+  }
+  function refreshBaseTiles() {
+    if (!TILE_TEMPLATE) return;
+    var token = '?v=' + Date.now();
+    [basePositron, baseVoyager, baseDark, baseSatellite].forEach(function (layer) {
+      layer.setUrl(TILE_TEMPLATE.replace('{style}', layer._upcdasStyle) + token, false);
+    });
+  }
+  window.addEventListener('offline', function () { setOfflineNotice(true); });
+  window.addEventListener('online', function () {
+    // Retry the network once, then reload the tiles with a cache-busting token.
+    probeBasemap(true).then(function (online) {
+      if (online) refreshBaseTiles();
+    });
   });
-  setLayer('markers');
-  setScope('country');
-  map.setView([1.3733, 32.2903], 7);
-}
+  probeBasemap(true);
 
-// ── Legend ────────────────────────────────────────────────────────
-var legend = L.control({ position: 'bottomright' });
-legend.onAdd = function() {
-  var d = L.DomUtil.create('div', 'legend');
-  d.innerHTML =
-    '<b style="font-size:.82rem;color:#1e293b;">Case Status</b><br>' +
-    '<span class="legend-dot" style="background:#ef4444;"></span> Open<br>' +
-    '<span class="legend-dot" style="background:#f59e0b;"></span> Investigating<br>' +
-    '<span class="legend-dot" style="background:#0ea5e9;"></span> Pending<br>' +
-    '<span class="legend-dot" style="background:#8b5cf6;"></span> Court<br>' +
-    '<span class="legend-dot" style="background:#10b981;"></span> Closed<br>' +
-    '<hr style="margin:5px 0;border-color:#e2e8f0;">' +
-    '<span class="legend-dot" style="background:#1B3A6B;border:2px solid #D4A017;"></span> Station<br>' +
-    '<span style="font-size:.72rem;color:#94a3b8;">Heatmap: blue→yellow→red = low→high</span>';
-  return d;
-};
-legend.addTo(map);
+  // Local boundary geometry gives the map context even when no tile can load.
+  var nationalLayer = L.layerGroup().addTo(map);
+  var regionLayer = L.layerGroup().addTo(map);
+  var districtLayer = L.layerGroup();
+  var boundariesReady = false;
 
-// ── Init ──────────────────────────────────────────────────────────
-renderMarkers(casesData);
-crimeLayer.addTo(map);
-document.getElementById('caseCount').textContent = casesData.length;
+  function loadBoundaries() {
+    fetch(UGANDA_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
+      L.geoJSON(data, {
+        style: { color: '#0d2444', weight: 2.2, fill: false, opacity: .85 }
+      }).addTo(nationalLayer);
+    }).catch(function () {});
+
+    fetch(REGIONS_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
+      L.geoJSON(data, {
+        style: { color: '#1B3A6B', weight: 1.2, fillColor: '#1B3A6B', fillOpacity: .03, opacity: .55 },
+        onEachFeature: function (feature, layer) {
+          if (feature.properties && feature.properties.region) {
+            layer.bindTooltip(esc(feature.properties.region), { sticky: true });
+          }
+        }
+      }).addTo(regionLayer);
+    }).catch(function () {});
+
+    fetch(DISTRICTS_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
+      L.geoJSON(data, {
+        style: { color: '#94a3b8', weight: .7, fillColor: '#1B3A6B', fillOpacity: .018, opacity: .6 },
+        onEachFeature: function (feature, layer) {
+          var props = feature.properties || {};
+          layer.bindTooltip(esc(props.district || ''), { sticky: true });
+          if (props.district) {
+            layer.bindPopup(
+              '<div><b>' + esc(props.district) + '</b><br>' +
+              '<span style="color:#64748b;">' + esc(props.region || '') + ' region</span></div>'
+            );
+          }
+        }
+      }).addTo(districtLayer);
+      boundariesReady = true;
+    }).catch(function () {});
+  }
+  loadBoundaries();
+
+  // ── Layers ──────────────────────────────────────────────────────
+  var crimeLayer = (typeof L.markerClusterGroup === 'function')
+    ? L.markerClusterGroup({ maxClusterRadius: 42, showCoverageOnHover: false })
+    : L.layerGroup();
+  var stationLayer = L.layerGroup();
+  var heatLayer = null;
+  var hotspotLayer = L.layerGroup();
+  var patrolLayer = L.layerGroup();
+  var bubbleLayer = L.layerGroup();
+  var locationLayer = L.layerGroup().addTo(map);
+
+  var intelVisible = false;
+  var bubblesVisible = false;
+  var currentLayer = 'markers';
+  var currentScope = 'country';
+  var filteredData = casesData.slice();
+
+  var baseMaps = {
+    'Positron (light)': basePositron,
+    'Voyager': baseVoyager,
+    'Dark Matter': baseDark,
+    'Satellite': baseSatellite
+  };
+  var overlays = {
+    'District boundaries': districtLayer,
+    'Police stations': stationLayer
+  };
+  L.control.layers(baseMaps, overlays, { position: 'topright', collapsed: true }).addTo(map);
+  districtLayer.addTo(map);
+  stationLayer.addTo(map);
+
+  // ── Crime markers ──────────────────────────────────────────────
+  function popupHtml(c) {
+    var lines = [];
+    lines.push('<div class="popup-title">' + esc(c.case_number) + '</div>');
+    lines.push('<div style="color:#64748b;">' + esc(c.category__name || 'Unclassified') + '</div>');
+    lines.push('<div style="margin-top:.3rem;"><i class="bi bi-building"></i> ' +
+      esc(c.district__name || 'District not recorded') +
+      ' &nbsp; <i class="bi bi-geo-alt"></i> ' + esc(c.region__name || '') + '</div>');
+    if (c.village || c.sub_county) {
+      lines.push('<div style="color:#64748b;font-size:.74rem;">' +
+        esc([c.village, c.sub_county].filter(Boolean).join(', ')) + '</div>');
+    }
+    lines.push('<div style="color:#94a3b8;font-size:.74rem;margin-top:.25rem;">Reported ' +
+      esc(c.date_reported || '') + ' &nbsp; <b style="color:' + statusColor(c.status) + ';">' +
+      esc(c.status_label || c.status || '') + '</b></div>');
+    if (c.victim_name) {
+      lines.push('<div style="font-size:.75rem;">Victim: ' + esc(c.victim_name) + '</div>');
+    }
+    if (c.predicted_category) {
+      lines.push('<div style="color:#7c3aed;font-size:.75rem;margin-top:.2rem;"><b>Assessment:</b> ' +
+        esc(c.predicted_category) +
+        (c.prediction_confidence != null ? ' (' + esc(c.prediction_confidence) + '%)' : '') + '</div>');
+    }
+    lines.push('<a class="popup-link" href="' + CASE_URL_BASE + encodeURIComponent(c.id) + '/">' +
+      'Open case file <i class="bi bi-box-arrow-up-right"></i></a>');
+    return lines.join('');
+  }
+
+  function renderMarkers(data) {
+    crimeLayer.clearLayers();
+    data.forEach(function (c) {
+      var marker = L.circleMarker([c.latitude, c.longitude], {
+        radius: 7,
+        fillColor: statusColor(c.status),
+        color: '#fff',
+        weight: 1.5,
+        fillOpacity: .88
+      });
+      marker.bindPopup(popupHtml(c), { maxWidth: 280 });
+      marker.bindTooltip(esc(c.case_number), { direction: 'top', offset: [0, -4] });
+      crimeLayer.addLayer(marker);
+    });
+  }
+
+  // ── Heatmap ────────────────────────────────────────────────────
+  function renderHeatmap(data) {
+    if (heatLayer) {
+      map.removeLayer(heatLayer);
+      heatLayer = null;
+    }
+    if (typeof L.heatLayer !== 'function') {
+      if (statusEl) statusEl.textContent = 'The heatmap plugin is unavailable; showing markers instead.';
+      return;
+    }
+    if (!data.length) return;
+    var points = data.map(function (c) { return [c.latitude, c.longitude, 1.0]; });
+    heatLayer = L.heatLayer(points, {
+      radius: 28, blur: 22, maxZoom: 12,
+      gradient: { 0.1: '#1e40af', 0.3: '#0ea5e9', 0.5: '#f59e0b', 0.75: '#ef4444', 1.0: '#7f1d1d' }
+    });
+    if (currentLayer === 'heatmap' || currentLayer === 'both') heatLayer.addTo(map);
+  }
+
+  // ── District bubbles ───────────────────────────────────────────
+  function renderBubbles(data) {
+    bubbleLayer.clearLayers();
+    var groups = {};
+    data.forEach(function (c) {
+      var key = c.district__name || 'Unspecified';
+      if (!groups[key]) groups[key] = { name: key, count: 0, lat: 0, lon: 0 };
+      groups[key].count += 1;
+      groups[key].lat += c.latitude;
+      groups[key].lon += c.longitude;
+    });
+    Object.keys(groups).forEach(function (key) {
+      var group = groups[key];
+      var center = [group.lat / group.count, group.lon / group.count];
+      var radius = Math.max(2500, Math.min(26000, Math.sqrt(group.count) * 1300));
+      var circle = L.circle(center, {
+        radius: radius,
+        color: '#1B3A6B',
+        weight: 1.2,
+        fillColor: group.count >= 60 ? '#7f1d1d' : group.count >= 30 ? '#ef4444' : group.count >= 10 ? '#f59e0b' : '#0ea5e9',
+        fillOpacity: .28
+      });
+      circle.bindPopup(
+        '<div><b>' + esc(group.name) + '</b><br>' +
+        '<span style="font-size:.8rem;">' + group.count + ' mapped cases</span><br>' +
+        '<span style="color:#94a3b8;font-size:.72rem;">Bubble area scales with the number of cases.</span></div>'
+      );
+      bubbleLayer.addLayer(circle);
+
+      var label = L.divIcon({
+        html: '<div class="district-label">' + group.count + '</div>',
+        className: '', iconSize: [30, 18], iconAnchor: [15, 9]
+      });
+      L.marker(center, { icon: label, interactive: false }).addTo(bubbleLayer);
+    });
+  }
+
+  // ── Stations ───────────────────────────────────────────────────
+  var stationIcon = L.divIcon({
+    html: '<div style="background:#1B3A6B;color:#D4A017;width:24px;height:24px;border-radius:50%;' +
+      'display:flex;align-items:center;justify-content:center;font-size:13px;' +
+      'border:2px solid #D4A017;box-shadow:0 2px 6px rgba(0,0,0,.3);">🏛</div>',
+    className: '', iconSize: [24, 24], iconAnchor: [12, 12]
+  });
+  stationsData.forEach(function (s) {
+    L.marker([s.latitude, s.longitude], { icon: stationIcon })
+      .bindPopup(
+        '<div><b>' + esc(s.name) + '</b><br>' +
+        '<span style="color:#64748b;">Code: ' + esc(s.code) + '</span><br>' +
+        'District: ' + esc(s.district__name) + '</div>'
+      )
+      .addTo(stationLayer);
+  });
+  setText('stationCount', stationsData.length);
+
+  // ── Intelligence layers ────────────────────────────────────────
+  // Build once so the toolbar counters are populated before the layer is shown.
+  // (renderIntel is declared below and called after its definition.)
+  function renderIntel(region, district, category) {
+    hotspotLayer.clearLayers();
+    patrolLayer.clearLayers();
+    var hotspotCount = 0;
+    var planCount = 0;
+
+    hotspotsData.forEach(function (h) {
+      if (region && h.region !== region) return;
+      if (district && h.district !== district) return;
+      if (category && h.category !== category) return;
+      var color = HOTSPOT_COLORS[h.level] || '#64748b';
+      var circle = L.circle([h.lat, h.lon], {
+        radius: (h.radius || 3) * 1000,
+        color: color, weight: 1.5, fillColor: color, fillOpacity: .22
+      });
+      circle.bindPopup(
+        '<div><b style="color:' + color + ';">' + esc((h.level || 'risk').toUpperCase()) + ' HOTSPOT</b><br>' +
+        '<b>' + esc(h.district || h.region) + '</b> · ' + esc(h.region) + '<br>' +
+        'Leading offence: ' + esc(h.category || '—') + '<br>' +
+        'Risk score: <b>' + esc(h.risk) + '/100</b><br>' +
+        'Predicted: ' + esc(h.predicted) + ' cases (next 90 days)<br>' +
+        'Confidence: ' + esc(h.confidence) + '%' +
+        (h.window ? '<br>Peak window: ' + esc(h.window) : '') +
+        (h.trend ? '<br>Trend: ' + esc(h.trend) : '') + '</div>'
+      );
+      hotspotLayer.addLayer(circle);
+      hotspotCount += 1;
+      var label = L.divIcon({
+        html: '<div style="background:' + color + ';color:#fff;font-size:10px;font-weight:700;' +
+          'border-radius:10px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35);">' +
+          esc(h.risk) + '</div>',
+        className: '', iconSize: [26, 18], iconAnchor: [13, 9]
+      });
+      L.marker([h.lat, h.lon], { icon: label }).addTo(hotspotLayer);
+    });
+
+    plansData.forEach(function (p) {
+      if (district && p.district !== district) return;
+      if (region && p.region && p.region !== region) return;
+      if (category && p.category !== category) return;
+      var color = PLAN_COLORS[p.priority] || '#7c3aed';
+      var icon = L.divIcon({
+        html: '<div style="background:' + color + ';color:#fff;width:26px;height:26px;border-radius:50%;' +
+          'display:flex;align-items:center;justify-content:center;border:2px solid #fff;' +
+          'box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:12px;">🕒</div>',
+        className: '', iconSize: [26, 26], iconAnchor: [13, 13]
+      });
+      L.marker([p.lat, p.lon], { icon: icon })
+        .bindPopup(
+          '<div><b style="color:' + color + ';">PATROL WINDOW</b><br>' +
+          '<b>' + esc(p.district) + '</b><br>' +
+          esc(p.day) + ' · ' + esc(p.window) + '<br>' +
+          'Focus: ' + esc(p.category || 'General patrol') + '<br>' +
+          'Confidence: ' + esc(p.confidence) + '% · ' + esc(p.priority) + ' priority</div>'
+        )
+        .addTo(patrolLayer);
+      planCount += 1;
+    });
+
+    setText('hotspotCount', hotspotCount);
+    setText('planCount', planCount);
+  }
+
+  renderIntel('', '', '');
+
+  function toggleIntel() {
+    intelVisible = !intelVisible;
+    var btn = document.getElementById('btnIntel');
+    if (btn) btn.classList.toggle('active', intelVisible);
+    if (intelVisible) {
+      applyFilters(false);
+      hotspotLayer.addTo(map);
+      patrolLayer.addTo(map);
+    } else {
+      map.removeLayer(hotspotLayer);
+      map.removeLayer(patrolLayer);
+    }
+  }
+
+  function toggleBubbles() {
+    bubblesVisible = !bubblesVisible;
+    var btn = document.getElementById('btnBubbles');
+    if (btn) btn.classList.toggle('active', bubblesVisible);
+    if (bubblesVisible) {
+      renderBubbles(filteredData);
+      bubbleLayer.addTo(map);
+    } else {
+      map.removeLayer(bubbleLayer);
+    }
+  }
+
+  // ── Filtering ──────────────────────────────────────────────────
+  function allDistrictOptions() {
+    var select = document.getElementById('filterDistrict');
+    if (!select) return [];
+    return Array.prototype.slice.call(select.options).slice(1).map(function (option) {
+      return { value: option.value, region: option.getAttribute('data-region') || '' };
+    });
+  }
+
+  var districtOptions = allDistrictOptions();
+
+  function refreshDistrictOptions() {
+    var select = document.getElementById('filterDistrict');
+    if (!select) return;
+    var region = val('filterRegion');
+    var selected = select.value;
+    var allowed = districtOptions.filter(function (option) {
+      return !region || option.region === region;
+    });
+    select.innerHTML = '<option value="">All Districts</option>' + allowed.map(function (option) {
+      return '<option value="' + esc(option.value) + '" data-region="' + esc(option.region) + '">' +
+        esc(option.value) + '</option>';
+    }).join('');
+    select.value = allowed.some(function (option) { return option.value === selected; }) ? selected : '';
+  }
+
+  function onRegionChange() {
+    refreshDistrictOptions();
+    applyFilters(true);
+  }
+
+  function applyFilters(autoFit) {
+    var region = val('filterRegion');
+    var district = val('filterDistrict');
+    var category = val('filterCat');
+    var status = val('filterStatus');
+    var from = val('filterFrom');
+    var to = val('filterTo');
+    var query = (val('filterSearch') || '').trim().toLowerCase();
+
+    filteredData = casesData.filter(function (c) {
+      if (region && c.region__name !== region) return false;
+      if (district && c.district__name !== district) return false;
+      if (category && c.category__name !== category) return false;
+      if (status && c.status !== status) return false;
+      if (from && (c.date_reported || '') < from) return false;
+      if (to && (c.date_reported || '') > to) return false;
+      if (query) {
+        var haystack = [
+          c.case_number, c.victim_name, c.suspect_name, c.district__name,
+          c.region__name, c.category__name, c.village, c.sub_county
+        ].join(' ').toLowerCase();
+        if (haystack.indexOf(query) === -1) return false;
+      }
+      return true;
+    });
+
+    map.removeLayer(crimeLayer);
+    if (heatLayer) {
+      map.removeLayer(heatLayer);
+      heatLayer = null;
+    }
+
+    if (currentLayer === 'markers' || currentLayer === 'both') {
+      renderMarkers(filteredData);
+      crimeLayer.addTo(map);
+    }
+    if (currentLayer === 'heatmap' || currentLayer === 'both') {
+      renderHeatmap(filteredData);
+    }
+    if (bubblesVisible) {
+      renderBubbles(filteredData);
+      bubbleLayer.addTo(map);
+    }
+    if (intelVisible) {
+      renderIntel(region, district, category);
+    }
+
+    setText('caseCount', filteredData.length);
+    var total = casesData.length;
+    var scopeText = filteredData.length === total
+      ? '<strong>' + total.toLocaleString() + '</strong> mapped cases'
+      : '<strong>' + filteredData.length.toLocaleString() + '</strong> of ' +
+        total.toLocaleString() + ' mapped cases match the filters';
+    if (statusEl) {
+      statusEl.innerHTML = scopeText + (currentScope !== 'country' ? ' · ' + currentScope + ' view' : '');
+    }
+    if (autoFit) fitSelection();
+  }
+
+  // ── Scope and framing ──────────────────────────────────────────
+  function setScope(scope) {
+    currentScope = scope;
+    ['country', 'region', 'district'].forEach(function (name) {
+      var el = document.getElementById('scope' + name.charAt(0).toUpperCase() + name.slice(1));
+      if (el) el.classList.toggle('active', name === scope);
+    });
+    applyFilters(false);
+    fitSelection();
+  }
+
+  function fitSelection() {
+    if (!filteredData.length) {
+      map.setView([1.3733, 32.2903], 7);
+      return;
+    }
+    var bounds = L.latLngBounds(filteredData.map(function (c) {
+      return [c.latitude, c.longitude];
+    }));
+    if (bounds.isValid()) map.fitBounds(bounds.pad(0.16), { maxZoom: 13 });
+  }
+
+  // ── Layer toggle ───────────────────────────────────────────────
+  function setLayer(mode) {
+    currentLayer = mode;
+    ['markers', 'heatmap', 'both'].forEach(function (name) {
+      var el = document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1));
+      if (el) el.classList.toggle('active', name === mode);
+    });
+    applyFilters(false);
+  }
+
+  function resetFilters() {
+    ['filterRegion', 'filterDistrict', 'filterCat', 'filterStatus', 'filterFrom', 'filterTo', 'filterSearch']
+      .forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+    if (intelVisible) toggleIntel();
+    if (bubblesVisible) toggleBubbles();
+    setLayer('markers');
+    setScope('country');
+    map.setView([1.3733, 32.2903], 7);
+    applyFilters(false);
+  }
+
+  // ── Location, fullscreen, export ───────────────────────────────
+  function locateMe() {
+    if (!navigator.geolocation) {
+      if (statusEl) statusEl.textContent = 'Location is not available in this browser.';
+      return;
+    }
+    if (statusEl) statusEl.textContent = 'Finding your location…';
+    navigator.geolocation.getCurrentPosition(function (position) {
+      var lat = position.coords.latitude;
+      var lon = position.coords.longitude;
+      locationLayer.clearLayers();
+      L.circle([lat, lon], {
+        radius: position.coords.accuracy || 50,
+        color: '#0ea5e9', weight: 1, fillColor: '#0ea5e9', fillOpacity: .12
+      }).addTo(locationLayer);
+      L.circleMarker([lat, lon], {
+        radius: 8, color: '#fff', weight: 2, fillColor: '#0ea5e9', fillOpacity: 1
+      }).addTo(locationLayer).bindPopup('Your current location');
+      map.setView([lat, lon], 14);
+      if (statusEl) statusEl.textContent = 'Centred on your location.';
+    }, function () {
+      if (statusEl) statusEl.textContent = 'Could not read your location. Check browser permissions.';
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (mapEl.requestFullscreen) {
+      mapEl.requestFullscreen();
+    }
+  }
+  document.addEventListener('fullscreenchange', function () {
+    setTimeout(function () { map.invalidateSize(); }, 150);
+  });
+
+  function exportCsv() {
+    var headers = [
+      'case_number', 'category', 'district', 'region', 'status',
+      'date_reported', 'victim', 'latitude', 'longitude'
+    ];
+    var rows = filteredData.map(function (c) {
+      return [
+        c.case_number, c.category__name, c.district__name, c.region__name,
+        c.status_label || c.status, c.date_reported, c.victim_name, c.latitude, c.longitude
+      ].map(function (value) {
+        return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+      }).join(',');
+    });
+    var csv = headers.join(',') + '\n' + rows.join('\n');
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    link.download = 'upcdas-crime-map-' + new Date().toISOString().slice(0, 10) + '.csv';
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  }
+
+  // ── Legend ─────────────────────────────────────────────────────
+  var legend = L.control({ position: 'bottomright' });
+  legend.onAdd = function () {
+    var div = L.DomUtil.create('div', 'legend');
+    div.innerHTML =
+      '<b style="color:#1e293b;">Case status</b><br>' +
+      '<span class="legend-dot" style="background:#ef4444;"></span> Open<br>' +
+      '<span class="legend-dot" style="background:#f59e0b;"></span> Investigating<br>' +
+      '<span class="legend-dot" style="background:#0ea5e9;"></span> Pending<br>' +
+      '<span class="legend-dot" style="background:#8b5cf6;"></span> Court<br>' +
+      '<span class="legend-dot" style="background:#10b981;"></span> Closed<br>' +
+      '<hr style="margin:5px 0;border-color:#e2e8f0;">' +
+      '<span class="legend-dot" style="background:#1B3A6B;border:2px solid #D4A017;"></span> Police station<br>' +
+      '<span style="font-size:.7rem;color:#64748b;">Heatmap: blue → yellow → red = low → high<br>' +
+      'Predictions: circles = hotspots, 🕒 = patrol windows<br>' +
+      'Boundaries © UBOS · Tiles © OpenStreetMap / CARTO</span>';
+    return div;
+  };
+  legend.addTo(map);
+
+  // ── Initial filters from the URL / assistant deep links ────────
+  function applyInitialFilters() {
+    if (initial.region) {
+      var regionEl = document.getElementById('filterRegion');
+      if (regionEl) regionEl.value = initial.region;
+      refreshDistrictOptions();
+    }
+    if (initial.district) {
+      var districtEl = document.getElementById('filterDistrict');
+      if (districtEl) districtEl.value = initial.district;
+    }
+    if (initial.category) {
+      var catEl = document.getElementById('filterCat');
+      if (catEl) catEl.value = initial.category;
+    }
+    if (initial.status) {
+      var statusField = document.getElementById('filterStatus');
+      if (statusField) statusField.value = initial.status;
+    }
+    if (initial.start) {
+      var fromEl = document.getElementById('filterFrom');
+      if (fromEl) fromEl.value = initial.start;
+    }
+    if (initial.end) {
+      var toEl = document.getElementById('filterTo');
+      if (toEl) toEl.value = initial.end;
+    }
+    if (initial.q) {
+      var searchEl = document.getElementById('filterSearch');
+      if (searchEl) searchEl.value = initial.q;
+    }
+  }
+
+  applyInitialFilters();
+  var hasInitialFilter = Object.keys(initial).some(function (key) { return initial[key]; });
+  applyFilters(false);
+  if (hasInitialFilter) fitSelection(); else map.fitBounds(L.latLngBounds([[-1.6, 29.4], [4.4, 35.2]]));
+
+  // Expose the handful of functions used by toolbar buttons.
+  window.setLayer = setLayer;
+  window.setScope = setScope;
+  window.applyFilters = applyFilters;
+  window.fitSelection = fitSelection;
+  window.resetFilters = resetFilters;
+  window.toggleIntel = toggleIntel;
+  window.toggleBubbles = toggleBubbles;
+  window.onRegionChange = onRegionChange;
+  window.locateMe = locateMe;
+  window.toggleFullscreen = toggleFullscreen;
+  window.exportCsv = exportCsv;
+})();
 </script>
 {% endblock %}

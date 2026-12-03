@@ -4,8 +4,8 @@
 {% block page_title %}Case: {{ case.case_number }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <div class="d-flex gap-2">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div class="d-flex gap-2 flex-wrap">
     <a href="{% url 'crimes:case_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Cases</a>
     <a href="{% url 'crimes:case_edit' case.pk %}" class="btn btn-warning btn-sm"><i class="bi bi-pencil me-1"></i>Edit Case</a>
   </div>
@@ -21,8 +21,8 @@
       </div>
       <div class="card-body">
         <div class="row g-3">
-          <div class="col-md-4"><small class="text-muted d-block">Crime Category</small><strong>{{ case.category.name }}</strong></div>
-          <div class="col-md-4"><small class="text-muted d-block">Specific Offence</small><strong>{{ case.offence.name|default:"–" }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Crime Offence</small><strong>{{ case.category.name }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Specific Category</small><strong>{{ case.offence.name|default:"–" }}</strong></div>
           <div class="col-md-4"><small class="text-muted d-block">Status</small><span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span></div>
           <div class="col-md-4"><small class="text-muted d-block">Date Reported</small><strong>{{ case.date_reported }}</strong></div>
           <div class="col-md-4"><small class="text-muted d-block">Date Occurred</small><strong>{{ case.date_occurred }}</strong></div>
@@ -105,7 +105,7 @@
     {% if case.latitude and case.longitude %}
     <div class="card mb-3">
       <div class="card-header py-2"><i class="bi bi-geo-alt me-1"></i>Crime Location</div>
-      <div id="caseMap" style="height:220px; border-radius:0 0 .75rem .75rem;"></div>
+<div id="caseMap" style="height:220px;min-height:200px; border-radius:0 0 .75rem .75rem;" class="case-location-map"></div>
     </div>
     {% endif %}
 
@@ -171,12 +171,18 @@
 {% block extra_js %}
 {% if case.latitude and case.longitude %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script id="caseMapData" type="application/json">
+{"latitude": {{ case.latitude }}, "longitude": {{ case.longitude }}, "category": "{{ case.category.name }}", "case_number": "{{ case.case_number }}"}
+</script>
 <script>
-  var map = L.map('caseMap').setView([{{ case.latitude }}, {{ case.longitude }}], 14);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-  L.marker([{{ case.latitude }}, {{ case.longitude }}])
+  var mapData = JSON.parse(document.getElementById('caseMapData').textContent);
+  var map = L.map('caseMap').setView([mapData.latitude, mapData.longitude], 14);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: '© Esri, HERE, Garmin, OpenStreetMap contributors'
+  }).addTo(map);
+  L.marker([mapData.latitude, mapData.longitude])
     .addTo(map)
-    .bindPopup('<b>{{ case.category.name }}</b><br>{{ case.case_number }}')
+    .bindPopup('<b>' + mapData.category + '</b><br>' + mapData.case_number)
     .openPopup();
 </script>
 {% endif %}

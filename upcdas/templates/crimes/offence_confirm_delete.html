@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Delete Offence – UPCDAS{% endblock %}
-{% block page_title %}Delete Offence{% endblock %}
+{% block title %}Delete Category – UPCDAS{% endblock %}
+{% block page_title %}Delete Category{% endblock %}
 
 {% block content %}
 <div class="d-flex align-items-center gap-2 mb-4">
   <a href="{% url 'crimes:offence_list' %}" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-arrow-left me-1"></i>Back to Offences
+    <i class="bi bi-arrow-left me-1"></i>Back to Categories
   </a>
 </div>
 
@@ -18,9 +18,9 @@
       <div class="card-body text-center py-4">
         <div class="mb-3" style="font-size:3rem;">⚠️</div>
         <h5 class="fw-bold mb-1">Delete "{{ object.name }}"?</h5>
-        <p class="text-muted mb-1">Category: <strong>{{ object.category.name }}</strong></p>
+        <p class="text-muted mb-1">Offence: <strong>{{ object.category.name }}</strong></p>
         <p class="text-danger small mb-4">
-          This will permanently remove the offence. Any crime cases referencing it will have their offence field cleared.
+          This will permanently remove the category. Any crime cases referencing it will have their category field cleared.
         </p>
         <form method="post" class="d-flex justify-content-center gap-3">
           {% csrf_token %}

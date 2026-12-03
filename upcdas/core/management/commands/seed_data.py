@@ -3,14 +3,21 @@ Management command to seed the UPCDAS database with Uganda Police data:
   - Regions
   - Districts
   - Police Stations
-  - Crime Categories
+  - Crime Offences
   - Sample Users
   - Sample Crime Cases
 """
+import hashlib
+import json
 import random
-from datetime import date, timedelta
-from django.core.management.base import BaseCommand
+import string
+from datetime import date, time, timedelta
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
 from core.models import Region, District, PoliceStation
 from crimes.models import CrimeCategory, Offence, CrimeCase
 
@@ -53,6 +60,134 @@ DISTRICTS_BY_REGION = {
     'Greater Bushenyi': ['Bushenyi', 'Mitooma', 'Rubirizi', 'Sheema'],
 }
 
+# The local boundary file contains every district and city authority. These
+# mappings let the seeder cover the whole country without a hand-maintained
+# coordinate table, while keeping each district inside its real police region.
+DISTRICT_ALIASES = {
+    'Sembabule': 'Ssembabule',
+    'Kibaale': 'Kibaale',
+    'Nakasongola': 'Nakasongola',
+    'Kampala City': 'Kampala',
+}
+
+SUBREGION_TO_REGION = {
+    'Acholi': 'Aswa East',
+    'Ankole': 'Rwizi',
+    'Buganda': 'Central',
+    'Bugisu': 'Elgon',
+    'Bukedi': 'Elgon',
+    'Bunyoro': 'Albertine',
+    'Busoga': 'Busoga East',
+    'Kampala': 'Kampala Metropolitan',
+    'Karamoja': 'Karamoja',
+    'Kigezi': 'Greater Bushenyi',
+    'Lango': 'North Kyoga',
+    'Madi': 'Aswa West',
+    'Rwenzori': 'Albertine',
+    'Sebei': 'Elgon',
+    'Teso': 'Elgon',
+    'Tooro': 'Albertine',
+    'West Nile': 'Aswa West',
+}
+
+KIDEPO_DISTRICTS = {'Kitgum', 'Agago', 'Pader', 'Lamwo'}
+
+# City divisions and large municipal policing areas. These become real
+# divisional stations, so the map and reports show division-level detail.
+DIVISIONS_BY_DISTRICT = {
+    'Kampala': ['Central', 'Kawempe', 'Makindye', 'Nakawa', 'Rubaga'],
+    'Wakiso': ['Entebbe', 'Kira', 'Nansana', 'Ssabagabo'],
+    'Mukono': ['Mukono Central', 'Nakifuma', 'Nakisunga'],
+    'Jinja': ['Jinja Central', 'Kakira', 'Buwenge'],
+    'Mbarara': ['Kakoba', 'Kamukuzi', 'Nyamitanga'],
+    'Gulu': ['Layibi', 'Laroo', 'Pece'],
+    'Lira': ['Adyel', 'Ojwina', 'Railways'],
+    'Mbale': ['Industrial', 'Northern', 'Wanale'],
+    'Masaka': ['Nyendo', 'Katwe', 'Kimaanya'],
+    'Kabarole': ['Fort Portal Central', 'Mugusu', 'Kicwamba'],
+    'Arua': ['Arua Central', 'Adumi', 'Ociba'],
+    'Soroti': ['Soroti Central', 'Moru', 'Eastern'],
+    'Hoima': ['Hoima Central', 'Kahoora', 'Kigorobya'],
+    'Tororo': ['Tororo Central', 'Malaba', 'Nagongera'],
+    'Kasese': ['Kasese Central', 'Hima', 'Rukoki'],
+    'Kitgum': ['Kitgum Central', 'Pager', 'Namokora'],
+    'Moroto': ['Moroto Central', 'Katikekile', 'Rupa'],
+    'Nakapiripirit': ['Nakapiripirit Central', 'Namalu', 'Lorengedwat'],
+    'Kamuli': ['Kamuli Central', 'Balawoli', 'Namasagali'],
+    'Iganga': ['Iganga Central', 'Nakalama', 'Bulamagi'],
+    'Luweero': ['Luweero Central', 'Bamunanika', 'Zirobwe'],
+    'Mityana': ['Mityana Central', 'Busunju', 'Ssekanyonyi'],
+    'Mubende': ['Mubende Central', 'Kassanda', 'Kitenga'],
+    'Kyegegwa': ['Kyegegwa Central', 'Hapuuyo', 'Ruyonza'],
+    'Kyenjojo': ['Kyenjojo Central', 'Kihuura', 'Nyantungo'],
+    'Kamwenge': ['Kamwenge Central', 'Kicheche', 'Nkoma'],
+    'Rukungiri': ['Rukungiri Central', 'Nyakishenyi', 'Buyanja'],
+    'Kabale': ['Kabale Central', 'Kyanamira', 'Rubaya'],
+    'Bushenyi': ['Bushenyi Central', 'Ishaka', 'Ruhumuro'],
+    'Ntungamo': ['Ntungamo Central', 'Rwashamaire', 'Kajara'],
+    'Apac': ['Apac Central', 'Ibuje', 'Aduku'],
+    'Dokolo': ['Dokolo Central', 'Kangai', 'Kwera'],
+    'Nebbi': ['Nebbi Central', 'Padyere', 'Atego'],
+    'Adjumani': ['Adjumani Central', 'Dzaipi', 'Pakele'],
+    'Yumbe': ['Yumbe Central', 'Apo', 'Romogi'],
+    'Moyo': ['Moyo Central', 'Metu', 'Lefori'],
+}
+
+DISTRICT_WEIGHTS = {
+    'Kampala': 18, 'Wakiso': 12, 'Mukono': 8, 'Jinja': 6, 'Mbarara': 6,
+    'Gulu': 6, 'Lira': 5, 'Mbale': 5, 'Masaka': 4, 'Arua': 4,
+    'Hoima': 4, 'Fort Portal': 4, 'Kasese': 3, 'Soroti': 3, 'Tororo': 3,
+    'Mityana': 2, 'Mubende': 2, 'Entebbe': 3, 'Kira': 3, 'Nansana': 3,
+    'Kabale': 2, 'Rukungiri': 2, 'Bushenyi': 2, 'Ntungamo': 2,
+    'Kitgum': 2, 'Moroto': 2, 'Adjumani': 2, 'Yumbe': 2, 'Nebbi': 2,
+}
+
+# One or two chargeable offences for each category. Cases point at these, so
+# the case detail screen, search and linkage model see a realistic offence.
+OFFENCES_BY_CATEGORY = {
+    'Homicide': [('Murder', 'Penal Code S.188'), ('Manslaughter', 'Penal Code S.190')],
+    'Murder': [('Murder', 'Penal Code S.188')],
+    'Aggravated Robbery': [('Aggravated robbery', 'Penal Code S.286')],
+    'Simple Robbery': [('Robbery', 'Penal Code S.285')],
+    'Defilement': [('Defilement of a child', 'Penal Code S.129')],
+    'Rape': [('Rape', 'Penal Code S.123')],
+    'Domestic Violence': [('Domestic violence', 'Domestic Violence Act S.4')],
+    'Burglary': [('Burglary', 'Penal Code S.295')],
+    'Theft': [('Theft', 'Penal Code S.254'), ('Theft by servant', 'Penal Code S.265')],
+    'Motor Vehicle Theft': [('Motor vehicle theft', 'Penal Code S.265')],
+    'Human Trafficking': [('Trafficking in persons', 'Anti-Trafficking Act S.3')],
+    'Corruption': [('Corruption', 'Anti-Corruption Act S.2')],
+    'Cyber Crime': [('Unauthorised access', 'Computer Misuse Act S.12')],
+    'Drug Abuse': [('Unlawful possession of narcotics', 'Narcotic Drugs Act S.4')],
+    'Economic Crime': [('Obtaining money by false pretences', 'Penal Code S.305')],
+    'Land Fraud': [('Land fraud', 'Land Act S.90')],
+    'Terrorism': [('Terrorism', 'Anti-Terrorism Act S.7')],
+    'Wildlife Crime': [('Wildlife offence', 'Wildlife Act S.45')],
+    'Child Abuse': [('Child abuse', 'Children Act S.7')],
+    'Missing Persons': [('Missing person report', 'Police Standing Order')],
+    'Traffic Offence': [('Careless driving', 'Traffic and Road Safety Act S.42')],
+    'Arson': [('Arson', 'Penal Code S.327')],
+    'Fraud': [('Fraud', 'Penal Code S.305')],
+    'Assault': [('Assault', 'Penal Code S.228')],
+    'Kidnapping': [('Kidnapping', 'Penal Code S.243')],
+}
+
+PROPERTY_CATEGORIES = {
+    'Aggravated Robbery', 'Simple Robbery', 'Burglary', 'Theft',
+    'Motor Vehicle Theft', 'Economic Crime', 'Land Fraud', 'Fraud',
+}
+PROPERTY_LOST = [
+    'Cash and mobile phone', 'Motorcycle', 'Laptop and documents',
+    'Shop stock', 'Television and household items', 'Livestock',
+    'Construction materials', 'Vehicle spare parts', 'Jewellery and cash',
+]
+VICTIM_OCCUPATIONS = [
+    'Trader', 'Boda boda rider', 'Teacher', 'Farmer', 'Civil servant',
+    'Student', 'Shopkeeper', 'Mechanic', 'Nurse', 'Driver', 'Casual labourer',
+    'Business owner', 'Security guard', 'Tailor', 'Carpenter',
+]
+
+
 CATEGORIES = [
     ('Homicide', 'HOM', 'critical'),
     ('Murder', 'MUR', 'critical'),
@@ -89,9 +224,165 @@ VICTIM_NAMES = [
 ]
 
 SUSPECT_NAMES = [
-    'Unknown Male', 'John Doe', 'Patrick Oryema', 'James Lubega', 'Unknown Female',
-    'Michael Otim', 'Joseph Byaruhanga', 'Stephen Onzima', 'Unknown', 'Richard Wamala',
+    'Patrick Oryema', 'James Lubega', 'Michael Otim', 'Joseph Byaruhanga',
+    'Stephen Onzima', 'Richard Wamala', 'Denis Okot', 'Brian Ssekandi',
+    'Sarah Namutebi', 'Alex Tumusiime', 'Fred Kaggwa', 'Ivan Odongo',
+    'Robert Kato', 'Daniel Mugisha', 'Peter Akena', 'Samuel Okello',
+    'Grace Atim', 'Moses Kirya', 'Harriet Nabirye', 'Paul Wanyama',
+    'Isaac Muwanga', 'Tony Akello', 'Simon Byamukama', 'Emmanuel Opio',
+    'Christine Auma', 'Vincent Kigozi', 'David Ojok', 'Andrew Kyaligonza',
+    'Julius Ekwaro', 'Benard Mwesigwa', 'Joel Ochieng', 'Ronald Ssentongo',
+    'Aggrey Baguma', 'Kevin Ocen', 'Eric Mubiru', 'Hassan Ssemwogerere',
+    'Mohamed Kalule', 'Sulaiman Waiswa', 'Agnes Kembabazi', 'Prossy Nakato',
+    'Josephine Achieng', 'Wilson Kamya', 'Geoffrey Lutaaya', 'Martin Okurut',
+    'Edward Malinga', 'Charles Wandera', 'Isaac Ochola', 'Ali Mafabi',
+    'Unknown Male', 'Unknown Female', 'Unknown',
 ]
+
+# One-off suspects. Many cases involve a person who is not seen again, which
+# gives the repeat-offender model both repeat and first-time examples.
+CASUAL_FIRST_NAMES = [
+    'Abel', 'Adrian', 'Aisha', 'Alice', 'Amos', 'Angela', 'Arthur', 'Barbara',
+    'Brenda', 'Caleb', 'Catherine', 'Clifford', 'Constance', 'Cyrus', 'Deborah',
+    'Doreen', 'Edgar', 'Elias', 'Eunice', 'Fiona', 'Florence', 'Gerald', 'Gloria',
+    'Herbert', 'Hilda', 'Humphrey', 'Irene', 'Jackline', 'Jacob', 'Janet',
+    'Jasper', 'Joan', 'Kenneth', 'Lillian', 'Lydia', 'Martha', 'Maurice',
+    'Mercy', 'Nelson', 'Norah', 'Oliver', 'Patience', 'Peninah', 'Philip',
+    'Rachael', 'Raymond', 'Rebecca', 'Reuben', 'Rhoda', 'Ruth', 'Sandra',
+    'Silas', 'Stella', 'Susan', 'Timothy', 'Viola', 'Walter', 'Winnie',
+    'Yusuf', 'Zachariah',
+]
+CASUAL_LAST_NAMES = [
+    'Acen', 'Achieng', 'Ainembabazi', 'Ajok', 'Akello', 'Alupo', 'Amanya',
+    'Amuge', 'Anyango', 'Atim', 'Ayebare', 'Babirye', 'Bagenda', 'Bwambale',
+    'Byaruhanga', 'Chelangat', 'Ebong', 'Ejang', 'Ekwaro', 'Kabuye', 'Kagimu',
+    'Kamau', 'Kansiime', 'Kato', 'Kembabazi', 'Kirabo', 'Kizza', 'Kyeyune',
+    'Lubega', 'Lutaaya', 'Mugisha', 'Mukasa', 'Musinguzi', 'Nabirye', 'Nabukeera',
+    'Nakabugo', 'Nakato', 'Nalubega', 'Namubiru', 'Nankya', 'Nsubuga', 'Ochieng',
+    'Odongo', 'Ogwang', 'Okello', 'Okumu', 'Olum', 'Onyango', 'Opio', 'Ouma',
+    'Sabiti', 'Ssemakula', 'Sserwadda', 'Tumwine', 'Waiswa', 'Wamala',
+]
+CASUAL_SUSPECTS = [
+    f'{first} {last}'
+    for first in CASUAL_FIRST_NAMES
+    for last in CASUAL_LAST_NAMES
+]
+
+# Offence-specific behaviour. Hours drive the time-of-day model; the modus
+# operandi phrases give the linkage model something realistic to compare.
+CATEGORY_PROFILES = {
+    'Homicide': {'hours': [20, 21, 22, 23, 0, 1, 2], 'weapon': 'blade',
+                 'mo': ['body found in a drainage channel', 'assault during a bar dispute',
+                        'attacked while walking home alone']},
+    'Murder': {'hours': [19, 20, 21, 22, 23, 0, 1], 'weapon': 'blade',
+               'mo': ['repeated blows to the head', 'body dumped near the swamp',
+                      'grudge attack at a drinking joint']},
+    'Aggravated Robbery': {'hours': [19, 20, 21, 22, 23, 0, 1], 'weapon': 'firearm',
+                           'mo': ['armed men blocked the road', 'shop raided at gunpoint',
+                                  'passengers robbed at a checkpoint']},
+    'Simple Robbery': {'hours': [17, 18, 19, 20, 21, 22], 'weapon': 'blade',
+                       'mo': ['phone snatched at a stage', 'bag grabbed from a boda passenger',
+                              'threatened with a knife along the footpath']},
+    'Defilement': {'hours': [14, 15, 16, 17, 18], 'weapon': 'none',
+                   'mo': ['lured with money by a neighbour', 'victim left in the care of a relative',
+                          'assault at a relatives home']},
+    'Rape': {'hours': [20, 21, 22, 23, 0, 1], 'weapon': 'none',
+             'mo': ['attacked on a lonely path', 'followed from a drinking place',
+                    'threatened and forced into a house']},
+    'Domestic Violence': {'hours': [18, 19, 20, 21, 22], 'weapon': 'blunt',
+                          'mo': ['quarrel over household money', 'assault during a domestic argument',
+                                 'repeated threats within the home']},
+    'Burglary': {'hours': [22, 23, 0, 1, 2, 3, 4], 'weapon': 'blunt',
+                 'mo': ['forced door with an iron bar', 'roof entry through iron sheets',
+                        'unlocked window used to enter']},
+    'Theft': {'hours': [10, 11, 12, 13, 14, 15, 16], 'weapon': 'none',
+              'mo': ['property stolen from an unattended stall', 'items lifted from a parked vehicle',
+                     'shop stock found missing at stock take']},
+    'Motor Vehicle Theft': {'hours': [21, 22, 23, 0, 1, 2, 3], 'weapon': 'none',
+                            'mo': ['vehicle taken from a parking yard', 'motorcycle ridden away without keys',
+                                   'vehicle broken into and driven off']},
+    'Human Trafficking': {'hours': [8, 9, 10, 11, 12, 13, 14], 'weapon': 'none',
+                          'mo': ['victims recruited with a false job offer', 'group moved through a border point',
+                                 'young people held at a lodge']},
+    'Corruption': {'hours': [9, 10, 11, 12, 13, 14, 15], 'weapon': 'none',
+                   'mo': ['bribe solicited at an office counter', 'public funds diverted through a ghost supplier',
+                          'payment demanded to release documents']},
+    'Cyber Crime': {'hours': [9, 10, 11, 12, 13, 14, 20, 21, 22], 'weapon': 'none',
+                    'mo': ['mobile money account taken over', 'fake link used to capture a PIN',
+                           'social media account used to demand money']},
+    'Drug Abuse': {'hours': [18, 19, 20, 21, 22, 23, 0], 'weapon': 'none',
+                   'mo': ['suspected cannabis found in a rented room', 'group smoking in a den',
+                          'packages recovered during a stop and search']},
+    'Economic Crime': {'hours': [9, 10, 11, 12, 13, 14, 15], 'weapon': 'none',
+                       'mo': ['fake company received advance payment', 'cheque presented with forged signature',
+                              'investors paid into a briefcase company']},
+    'Land Fraud': {'hours': [9, 10, 11, 12, 13, 14, 15], 'weapon': 'none',
+                   'mo': ['title processed twice', 'boundary moved while owners were away',
+                          'fake sale agreement presented']},
+    'Terrorism': {'hours': [5, 6, 7, 18, 19, 20, 21], 'weapon': 'explosive',
+                  'mo': ['suspicious package left at a bus park', 'improvised device recovered',
+                         'attack planned against a public gathering']},
+    'Wildlife Crime': {'hours': [5, 6, 7, 18, 19, 20, 21], 'weapon': 'firearm',
+                       'mo': ['ivory hidden in a timber consignment', 'game meat transported at night',
+                              'wire snares recovered in the park']},
+    'Child Abuse': {'hours': [14, 15, 16, 17, 18], 'weapon': 'none',
+                    'mo': ['child repeatedly beaten by a guardian', 'minor denied food and medical care',
+                           'child found selling on the street at night']},
+    'Missing Persons': {'hours': [8, 9, 10, 16, 17, 18, 19], 'weapon': 'none',
+                        'mo': ['person left home and did not return', 'child separated from parents at a market',
+                               'traveller last seen at a bus terminal']},
+    'Traffic Offence': {'hours': [7, 8, 9, 17, 18, 19, 20], 'weapon': 'none',
+                        'mo': ['motorcycle knocked a pedestrian', 'vehicle overtook on a blind corner',
+                               'driver found without a valid licence']},
+    'Arson': {'hours': [21, 22, 23, 0, 1, 2, 3], 'weapon': 'explosive',
+              'mo': ['fire started at a shop at night', 'house set alight after a dispute',
+                     'petrol poured on a kiosk']},
+    'Fraud': {'hours': [9, 10, 11, 12, 13, 14, 15], 'weapon': 'none',
+              'mo': ['goods supplied on a false promise', 'mobile money agent short-changed through a con',
+                     'fake receipt used to collect payment']},
+    'Assault': {'hours': [18, 19, 20, 21, 22, 23], 'weapon': 'blunt',
+                'mo': ['fight outside a bar', 'argument over a boda fare',
+                       'victim struck with a bottle']},
+    'Kidnapping': {'hours': [18, 19, 20, 21, 22, 23, 0], 'weapon': 'firearm',
+                   'mo': ['victim bundled into a vehicle', 'ransom demand made by phone',
+                          'child picked up by strangers']},
+}
+
+DEFAULT_PROFILE = {'hours': [8, 12, 16, 20], 'weapon': 'none', 'mo': ['incident reported to the station']}
+
+# Known names attached to repeat patterns in each offence family. This lets
+# the offender model learn from genuine histories rather than noise.
+SPECIALISTS = {
+    'Burglary': ['Denis Okot', 'Brian Ssekandi'],
+    'Aggravated Robbery': ['Patrick Oryema', 'Ivan Odongo'],
+    'Simple Robbery': ['Richard Wamala', 'Alex Tumusiime'],
+    'Theft': ['Fred Kaggwa', 'Stephen Onzima'],
+    'Motor Vehicle Theft': ['James Lubega', 'Ivan Odongo'],
+    'Fraud': ['Joseph Byaruhanga', 'Michael Otim'],
+    'Cyber Crime': ['Michael Otim', 'Brian Ssekandi'],
+    'Assault': ['Alex Tumusiime', 'Denis Okot'],
+    'Domestic Violence': ['Fred Kaggwa', 'Sarah Namutebi'],
+    'Drug Abuse': ['Richard Wamala', 'Ivan Odongo'],
+    'Land Fraud': ['Joseph Byaruhanga', 'Fred Kaggwa'],
+    'Arson': ['Denis Okot', 'Alex Tumusiime'],
+}
+
+TIME_BANDS = {
+    'night': (20, 5),
+    'morning': (6, 11),
+    'afternoon': (12, 16),
+    'evening': (17, 19),
+}
+
+
+def time_band_for(hour):
+    if hour >= 20 or hour <= 5:
+        return 'night'
+    if hour <= 11:
+        return 'morning'
+    if hour <= 16:
+        return 'afternoon'
+    return 'evening'
 
 OFFICERS = [
     'IP Okello Richard', 'AIP Nakato Susan', 'SGT Mugisha Paul', 'CPL Atim Grace',
@@ -103,178 +394,70 @@ VILLAGES = ['Kisenyi', 'Bwaise', 'Mulago', 'Katwe', 'Nakawa', 'Ntinda', 'Muyenga
             'Masaka Town', 'Gulu Town', 'Lira Town', 'Mbale Town', 'Mbarara Town']
 
 GPS_COORDS = {
-    'Kampala': (0.3476, 32.5825),
-    'Wakiso': (0.4047, 32.4572),
-    'Mukono': (0.3553, 32.7546),
-    'Gulu': (2.7746, 32.2990),
-    'Lira': (2.2499, 32.8998),
-    'Mbarara': (-0.6072, 30.6545),
-    'Mbale': (1.0796, 34.1752),
-    'Jinja': (0.4244, 33.2042),
+    'Kampala': (0.3476, 32.5825), 'Wakiso': (0.4047, 32.4572),
+    'Mukono': (0.3553, 32.7546), 'Luweero': (0.8492, 32.4353),
+    'Nakaseke': (0.7833, 32.2667), 'Kayunga': (0.7025, 32.8833),
+    'Buikwe': (0.3333, 33.0333), 'Lira': (2.2499, 32.8998),
+    'Apac': (1.9833, 32.5333), 'Dokolo': (1.9167, 33.1667),
+    'Amolatar': (1.6333, 32.8333), 'Mbarara': (-0.6072, 30.6545),
+    'Isingiro': (-0.8333, 30.8333), 'Kiruhura': (-0.2000, 30.8333),
+    'Ntungamo': (-0.8833, 30.2667), 'Hoima': (1.4333, 31.3500),
+    'Masindi': (1.6833, 31.7167), 'Buliisa': (2.1167, 31.4167),
+    'Kibaale': (0.7833, 31.0833), 'Gulu': (2.7746, 32.2990),
+    'Amuru': (2.8333, 31.9167), 'Nwoya': (2.6333, 32.0000),
+    'Omoro': (2.7000, 32.5000), 'Arua': (3.0333, 30.9167),
+    'Zombo': (2.5167, 30.9000), 'Nebbi': (2.4833, 31.1000),
+    'Pakwach': (2.4667, 31.1667), 'Jinja': (0.4244, 33.2042),
+    'Mayuge': (0.4500, 33.4833), 'Buyende': (1.1500, 33.1667),
+    'Iganga': (0.6167, 33.4667), 'Luuka': (0.7000, 33.3000),
+    'Kaliro': (0.9000, 33.5000), 'Kamuli': (0.9500, 33.1167),
+    'Bugweri': (0.6333, 33.5500), 'Mbale': (1.0796, 34.1752),
+    'Sironko': (1.2333, 34.2500), 'Bududa': (1.0167, 34.3333),
+    'Manafwa': (0.9500, 34.2833), 'Moroto': (2.5333, 34.6667),
+    'Nakapiripirit': (1.4167, 34.3667), 'Kotido': (2.9833, 34.1333),
+    'Amudat': (1.9500, 34.9500), 'Kitgum': (3.2833, 32.8833),
+    'Agago': (2.8333, 33.3333), 'Pader': (2.7500, 33.1500),
+    'Lamwo': (3.5333, 32.5333), 'Masaka': (-0.3333, 31.7333),
+    'Kalangala': (-0.3167, 32.2500), 'Rakai': (-0.7167, 31.4000),
+    'Lyantonde': (-0.4000, 31.1667), 'Bushenyi': (-0.5333, 30.1833),
+    'Mitooma': (-0.6167, 30.0333), 'Rubirizi': (-0.2667, 30.1167),
+    'Sheema': (-0.5500, 30.3833),
 }
 
 STATION_SUFFIXES = ['Central', 'Division A', 'Division B', 'North', 'South', 'East', 'West']
 
 
 class Command(BaseCommand):
-    help = 'Seed the UPCDAS database with Uganda Police data'
+    help = (
+        'Seed UPCDAS with Uganda Police regions, districts, stations, offences '
+        'and a country-wide multi-year case dataset for demonstration and model training.'
+    )
 
     def add_arguments(self, parser):
-        parser.add_argument('--cases', type=int, default=200, help='Number of sample crime cases')
-        parser.add_argument('--flush', action='store_true', help='Flush existing data first')
+        parser.add_argument(
+            '--cases', type=int, default=20000,
+            help='Number of synthetic crime cases (default: 20000).',
+        )
+        parser.add_argument(
+            '--years', type=int, default=5,
+            help='How many years of history to generate, ending at --end-date (default: 5).',
+        )
+        parser.add_argument(
+            '--end-date', type=str, default='',
+            help='Last date to generate (YYYY-MM-DD). Defaults to today.',
+        )
+        parser.add_argument(
+            '--seed', type=int, default=42,
+            help='Random seed, so a demonstration dataset can be reproduced.',
+        )
+        parser.add_argument(
+            '--flush', action='store_true',
+            help='Delete existing crime data before reseeding.',
+        )
 
     def handle(self, *args, **options):
-        if options['flush']:
-            self.stdout.write('Flushing existing data...')
-            CrimeCase.objects.all().delete()
-            PoliceStation.objects.all().delete()
-            District.objects.all().delete()
-            Region.objects.all().delete()
-            CrimeCategory.objects.all().delete()
+        # Imported lazily so the data definitions in this module stay available
+        # to the generator without a circular import at startup.
+        from . import _seed_uganda
 
-        self.stdout.write(self.style.MIGRATE_HEADING('=== UPCDAS Data Seeder ==='))
-
-        # 1. Regions
-        self.stdout.write('Creating regions...')
-        region_map = {}
-        for name, code in REGIONS:
-            obj, _ = Region.objects.get_or_create(code=code, defaults={'name': name, 'headquarters': f'{name} HQ'})
-            region_map[name] = obj
-        self.stdout.write(self.style.SUCCESS(f'  ✓ {len(region_map)} regions'))
-
-        # 2. Districts
-        self.stdout.write('Creating districts...')
-        district_map = {}
-        for region_name, districts in DISTRICTS_BY_REGION.items():
-            region = region_map.get(region_name)
-            if not region:
-                continue
-            for i, d_name in enumerate(districts):
-                obj, _ = District.objects.get_or_create(
-                    name=d_name, region=region,
-                    defaults={'code': d_name[:3].upper()}
-                )
-                district_map[d_name] = obj
-        self.stdout.write(self.style.SUCCESS(f'  ✓ {len(district_map)} districts'))
-
-        # 3. Police Stations
-        self.stdout.write('Creating police stations...')
-        station_list = []
-        station_counter = 1
-        for d_name, district in district_map.items():
-            base_lat, base_lon = GPS_COORDS.get(d_name, (1.0, 32.0))
-            for suffix in random.sample(STATION_SUFFIXES, min(2, len(STATION_SUFFIXES))):
-                code = f'PS{station_counter:04d}'
-                obj, created = PoliceStation.objects.get_or_create(
-                    code=code,
-                    defaults={
-                        'name': f'{d_name} {suffix} Police Station',
-                        'station_type': 'divisional',
-                        'district': district,
-                        'region': district.region,
-                        'officer_in_charge': random.choice(OFFICERS),
-                        'telephone': f'+256 {random.randint(700,799)} {random.randint(100000, 999999)}',
-                        'latitude': base_lat + random.uniform(-0.05, 0.05),
-                        'longitude': base_lon + random.uniform(-0.05, 0.05),
-                        'is_active': True,
-                    }
-                )
-                station_list.append(obj)
-                station_counter += 1
-        self.stdout.write(self.style.SUCCESS(f'  ✓ {len(station_list)} police stations'))
-
-        # 4. Crime Categories
-        self.stdout.write('Creating crime categories...')
-        cat_map = {}
-        for name, code, severity in CATEGORIES:
-            obj, _ = CrimeCategory.objects.get_or_create(
-                code=code, defaults={'name': name, 'severity': severity}
-            )
-            cat_map[name] = obj
-        self.stdout.write(self.style.SUCCESS(f'  ✓ {len(cat_map)} crime categories'))
-
-        # 5. Admin User
-        self.stdout.write('Creating superuser...')
-        if not User.objects.filter(username='admin').exists():
-            User.objects.create_superuser(
-                username='admin', email='admin@upf.go.ug',
-                password='Admin@2024', first_name='System', last_name='Administrator',
-                role='super_admin'
-            )
-            self.stdout.write(self.style.SUCCESS('  ✓ Superuser admin / Admin@2024'))
-        else:
-            self.stdout.write('  · admin user already exists')
-
-        # Demo users for each role
-        demo_district = list(district_map.values())[0]
-        demo_station = station_list[0] if station_list else None
-        demo_region = list(region_map.values())[0]
-        user_defs = [
-            ('regional_officer', 'regional', 'regional_officer', demo_region, None, None),
-            ('district_officer', 'district', 'district_officer', demo_region, demo_district, None),
-            ('registrar', 'station', 'station_registrar', demo_region, demo_district, demo_station),
-        ]
-        for uname, fname, role, region, district, station in user_defs:
-            if not User.objects.filter(username=uname).exists():
-                User.objects.create_user(
-                    username=uname, password='Demo@2024', first_name=fname.title(),
-                    last_name='Officer', role=role, email=f'{uname}@upf.go.ug',
-                    region=region, district=district, station=station
-                )
-        self.stdout.write(self.style.SUCCESS('  ✓ Demo users created (password: Demo@2024)'))
-
-        # 6. Crime Cases
-        n = options['cases']
-        self.stdout.write(f'Creating {n} sample crime cases...')
-        cats = list(cat_map.values())
-        statuses = ['open', 'active', 'pending', 'court', 'closed']
-        genders = ['male', 'female', 'unknown']
-        start_date = date(2023, 1, 1)
-
-        admin_user = User.objects.filter(username='admin').first()
-        created_count = 0
-
-        for i in range(n):
-            station = random.choice(station_list)
-            district = station.district
-            region = station.region
-            category = random.choice(cats)
-            base_lat, base_lon = GPS_COORDS.get(district.name, (1.0, 32.0))
-
-            days_offset = random.randint(0, 560)
-            report_date = start_date + timedelta(days=days_offset)
-            occur_date = report_date - timedelta(days=random.randint(0, 3))
-            arrested = random.random() < 0.4
-            status = random.choices(statuses, weights=[30, 25, 20, 10, 15])[0]
-            convicted = status in ['closed', 'court'] and arrested and random.random() < 0.3
-
-            case = CrimeCase(
-                station=station, district=district, region=region, category=category,
-                date_reported=report_date, date_occurred=occur_date,
-                victim_name=random.choice(VICTIM_NAMES),
-                victim_gender=random.choice(genders),
-                victim_age=random.randint(5, 75),
-                suspect_name=random.choice(SUSPECT_NAMES) if random.random() > 0.3 else '',
-                suspect_gender=random.choice(genders),
-                suspect_arrested=arrested,
-                status=status,
-                investigating_officer=random.choice(OFFICERS),
-                village=random.choice(VILLAGES),
-                latitude=base_lat + random.uniform(-0.08, 0.08),
-                longitude=base_lon + random.uniform(-0.08, 0.08),
-                narrative=f"Crime reported at {random.choice(VILLAGES)} area. Officers responded and documented the incident.",
-                charged_in_court=convicted or (status == 'court'),
-                convicted=convicted,
-                created_by=admin_user,
-            )
-            case.save()
-            created_count += 1
-
-        self.stdout.write(self.style.SUCCESS(f'  ✓ {created_count} crime cases'))
-        self.stdout.write(self.style.SUCCESS('\n=== Seeding Complete! ==='))
-        self.stdout.write('')
-        self.stdout.write('Login Credentials:')
-        self.stdout.write('  Super Admin    → admin / Admin@2024')
-        self.stdout.write('  Regional Officer → regional_officer / Demo@2024')
-        self.stdout.write('  District Officer → district_officer / Demo@2024')
-        self.stdout.write('  Station Registrar → registrar / Demo@2024')
+        _seed_uganda.run(self, options)

@@ -50,7 +50,7 @@ The system enforces a strict **data-scoping model**: each user can only see and 
 | Layer | Technology | Version |
 |---|---|---|
 | Web framework | Django | ≥ 5.2 |
-| Database | PostgreSQL | 14+ |
+| Database | MySQL | 8+ |
 | ORM | Django ORM | — |
 | Authentication | Django built-in (`AbstractUser`) | — |
 | REST API | Django REST Framework | ≥ 3.17 |
@@ -155,7 +155,7 @@ upcdas/                          ← Django project root
 ### Prerequisites
 
 - Python 3.11+
-- PostgreSQL 14+
+- MySQL 8+
 - `pnpm` (for the Replit preview proxy — not needed for standalone deployment)
 
 ### Step-by-step
@@ -168,12 +168,12 @@ cd upcdas
 # 2. Install Python dependencies
 pip install -e .
 # or using pip with pyproject.toml extras:
-# pip install crispy-bootstrap5 dj-database-url django django-crispy-forms \
+#   pip install crispy-bootstrap5 dj-database-url django django-crispy-forms \
 #   django-extensions django-filter django-import-export djangorestframework \
-#   gunicorn openpyxl pillow psycopg2-binary python-decouple reportlab whitenoise
+#   gunicorn openpyxl pillow mysqlclient python-decouple reportlab whitenoise
 
 # 3. Set environment variables (see §5)
-export DATABASE_URL="postgresql://user:password@host/dbname?sslmode=disable"
+export DATABASE_URL="mysql://user:password@host:3306/dbname"
 export SECRET_KEY="your-secret-key"
 export DEBUG=False
 
@@ -210,7 +210,7 @@ python manage.py runserver 0.0.0.0:8000
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | ✅ | Full PostgreSQL connection string |
+| `DATABASE_URL` | ✅ | Full MySQL connection string |
 | `SECRET_KEY` | ✅ | Django secret key |
 | `DEBUG` | ✅ | `True` for dev, `False` for prod |
 | `CSRF_TRUSTED_ORIGINS` | Prod | Comma-separated trusted domains |
@@ -776,18 +776,24 @@ Chart instances are stored in `window.chartInstances[chartId]` at creation time 
 python manage.py seed_data
 ```
 
-Populates the database with realistic Ugandan demo data:
+Populates the database with clearly marked synthetic Ugandan demonstration data:
 
 | Category | Records Created |
 |---|---|
 | Regions | 15 Uganda Police Force regions |
-| Districts | ~130 districts mapped to regions |
-| Police Stations | Divisional stations per district with GPS coordinates |
-| Crime Categories | 27 categories with severity levels |
+| Districts | All 146 districts and city authorities from the bundled boundary catalogue |
+| Police Stations | 699 district, divisional, and police-post records with Uganda coordinates |
+| Crime Categories | 25 categories and 27 offences |
 | Users | 1 superuser (`admin`) + 3 role-demo users |
-| Crime Cases | 200 randomised cases with victims, suspects, status, location |
+| Crime Cases | 20,000 synthetic cases by default, distributed across all districts and divisions over five years |
 
-This command is idempotent for regions/districts (uses `get_or_create`) but will add cases on each run. Run once on a fresh database.
+Case numbers start with `DEMO-` and narratives are marked as synthetic. The command appends cases on each run; use `--cases`, `--years`, `--end-date`, and `--seed` to control the generated dataset. The case count must be at least the number of districts to guarantee nationwide coverage. `--flush` clears existing crime and geographic reference data before reseeding; use it only when intentionally replacing a demo database.
+
+After seeding, train and refresh the intelligence models with:
+
+```bash
+python manage.py train_intelligence
+```
 
 ### Django Admin
 
@@ -905,6 +911,25 @@ python manage.py migrate
 # After a code deployment with model changes:
 python manage.py migrate --run-syncdb
 ```
+
+### YoolaSMS Alert Delivery
+
+Set `YOOLASMS_API_KEY`, `YOOLASMS_CALLBACK_SECRET`, `YOOLASMS_SENDER`, and
+`YOOLASMS_SANDBOX` in the deployment environment (see `upcdas/.env.example`).
+Keep sandbox enabled while checking the integration; set it to `False` only
+when authorized to send chargeable messages. The alert queue's **Send SMS**
+action is manual and available to national officers and super administrators.
+
+Create active `AlertRecipient` records in Django Admin with the correct role,
+district/region, and recipient phone number. Recipients are matched to the
+alert's scope. SMS attempts and provider outcomes are recorded in the alert
+queue; already accepted messages are not sent again to the same number.
+
+In the YoolaSMS API Key settings, register this HTTPS callback URL:
+`https://<your-domain>/intelligence/sms/yoolasms/callback/`. Set
+`YOOLASMS_CALLBACK_SECRET` to the callback secret shown by YoolaSMS. The
+callback updates delivery status only after verifying the provider's
+`X-YoolaSMS-Signature` HMAC. The callback must be reachable over public HTTPS.
 
 ### Security Hardening (Recommended)
 

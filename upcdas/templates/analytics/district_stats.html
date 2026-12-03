@@ -4,9 +4,9 @@
 {% block content %}
 
 {% if regions %}
-<div class="d-flex gap-2 mb-3">
-  <form method="get" class="d-flex gap-2">
-    <select name="region" class="form-select form-select-sm" style="width:220px;">
+<div class="d-flex gap-2 mb-3 flex-wrap">
+  <form method="get" class="d-flex gap-2 flex-wrap">
+    <select name="region" class="form-select form-select-sm" style="width:220px;min-width:180px;max-width:100%;">
       <option value="">All Regions</option>
       {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
     </select>
@@ -29,7 +29,7 @@
           </button>
         </div>
       </div>
-      <div class="card-body" style="height:420px;">
+<div class="card-body" style="height:420px;min-height:280px;">
         <canvas id="distChart"></canvas>
       </div>
     </div>
@@ -53,10 +53,10 @@
                 <td class="fw-semibold">{{ item.district.name }}</td>
                 <td>{{ item.district.region.name|default:"—" }}</td>
                 <td>{{ item.case_count }}</td>
-                <td style="min-width:120px;">
+<td style="min-width:120px;">
                   {% if item.case_count and district_list.0.case_count %}
                   <div class="progress" style="height:6px;">
-                    <div class="progress-bar" style="width:{% widthratio item.case_count district_list.0.case_count 100 %}%;background:#1B3A6B;"></div>
+                    <div class="progress-bar bg-upf-navy" data-district-share="{{ item.case_count|add:0 }}"></div>
                   </div>
                   {% endif %}
                 </td>
@@ -75,9 +75,16 @@
 {% endblock %}
 
 {% block extra_js %}
+<script id="districtChartData" type="application/json">
+{
+  "labels": [{% for item in district_list %}"{{ item.district.name }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+  "data": [{% for item in district_list %}{{ item.case_count }}{% if not forloop.last %},{% endif %}{% endfor %}]
+}
+</script>
 <script>
-const distLabels = [{% for item in district_list %}"{{ item.district.name }}"{% if not forloop.last %},{% endif %}{% endfor %}];
-const distData   = [{% for item in district_list %}{{ item.case_count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const distRaw = JSON.parse(document.getElementById('districtChartData').textContent);
+const distLabels = distRaw.labels;
+const distData = distRaw.data;
 const chart = new Chart(document.getElementById('distChart'), {
   type: 'bar',
   data: {
@@ -91,5 +98,16 @@ const chart = new Chart(document.getElementById('distChart'), {
   }
 });
 window.chartInstances['distChart'] = chart;
+
+// Set progress-bar widths for the "Share" column using the same data
+(function () {
+  var bars = document.querySelectorAll('[data-district-share]');
+  if (!bars.length || !distData.length) return;
+  var max = Math.max.apply(null, distData);
+  bars.forEach(function (bar, i) {
+    var val = parseInt(bar.getAttribute('data-district-share'), 10) || 0;
+    bar.style.width = (max ? Math.round(val / max * 100) : 0) + '%';
+  });
+})();
 </script>
 {% endblock %}

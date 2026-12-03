@@ -25,8 +25,8 @@ class CrimeCategory(models.Model):
 
     class Meta:
         ordering = ['name']
-        verbose_name = 'Crime Category'
-        verbose_name_plural = 'Crime Categories'
+        verbose_name = 'Crime Offence'
+        verbose_name_plural = 'Crime Offences'
 
     def __str__(self):
         return self.name
@@ -40,12 +40,29 @@ class Offence(models.Model):
 
     class Meta:
         ordering = ['name']
+        verbose_name = 'Crime Category'
+        verbose_name_plural = 'Crime Categories'
 
     def __str__(self):
         return f"{self.name} ({self.category.name})"
 
 
 class CrimeCase(models.Model):
+    TIME_BAND_CHOICES = [
+        ('night', 'Night (20:00-05:59)'),
+        ('morning', 'Morning (06:00-11:59)'),
+        ('afternoon', 'Afternoon (12:00-16:59)'),
+        ('evening', 'Evening (17:00-19:59)'),
+    ]
+    WEAPON_TYPE_CHOICES = [
+        ('none', 'No weapon'),
+        ('firearm', 'Firearm'),
+        ('blade', 'Blade or knife'),
+        ('blunt', 'Blunt object'),
+        ('explosive', 'Explosive'),
+        ('other', 'Other'),
+    ]
+
     STATUS_OPEN = 'open'
     STATUS_ACTIVE = 'active'
     STATUS_PENDING = 'pending'
@@ -77,6 +94,8 @@ class CrimeCase(models.Model):
     date_reported = models.DateField()
     date_occurred = models.DateField()
     time_occurred = models.TimeField(null=True, blank=True)
+    time_of_day = models.CharField(max_length=12, choices=TIME_BAND_CHOICES, blank=True)
+    weapon_type = models.CharField(max_length=12, choices=WEAPON_TYPE_CHOICES, default='none')
     month = models.PositiveSmallIntegerField(editable=False)
     year = models.PositiveSmallIntegerField(editable=False)
 

@@ -5,7 +5,8 @@ from django.http import HttpResponse
 from django.db.models import Count
 from django.utils import timezone
 from crimes.models import CrimeCase, CrimeCategory
-from core.models import Region, District, PoliceStation
+from core.models import Region, District, PoliceStation, ActivityLog
+from core.services import log_activity
 import csv
 import io
 
@@ -53,10 +54,15 @@ def export_csv(request):
     response = HttpResponse(content_type='text/csv')
     filename = f"upcdas_crime_report_{timezone.now().strftime('%Y%m%d_%H%M')}.csv"
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    log_activity(
+        request, ActivityLog.ACTION_EXPORT,
+        f'Exported CSV report with {qs.count()} records',
+        module='reports',
+    )
 
     writer = csv.writer(response)
     writer.writerow([
-        'Case Number', 'Category', 'Offence', 'Region', 'District', 'Station',
+        'Case Number', 'Offence', 'Category', 'Region', 'District', 'Station',
         'Date Reported', 'Date Occurred', 'Status',
         'Victim Name', 'Victim Gender', 'Victim Age',
         'Suspect Name', 'Suspect Arrested',
@@ -102,7 +108,7 @@ def export_excel(request):
     center = Alignment(horizontal='center', vertical='center')
 
     headers = [
-        'Case Number', 'Category', 'Region', 'District', 'Station',
+        'Case Number', 'Offence', 'Region', 'District', 'Station',
         'Date Reported', 'Date Occurred', 'Month', 'Year', 'Status',
         'Victim Name', 'Victim Gender', 'Victim Age',
         'Suspect Name', 'Suspect Arrested',
@@ -132,9 +138,9 @@ def export_excel(request):
     for col in range(1, len(headers) + 1):
         ws.column_dimensions[get_column_letter(col)].auto_size = True
 
-    # ── Sheet 2: Summary by Category ──────────────────────────────────────────
-    ws2 = wb.create_sheet("By Category")
-    ws2.append(['Category', 'Total Cases', 'Open', 'Closed', 'Arrested'])
+    # ── Sheet 2: Summary by Offence ───────────────────────────────────────────
+    ws2 = wb.create_sheet("By Offence")
+    ws2.append(['Offence', 'Total Cases', 'Open', 'Closed', 'Arrested'])
     ws2.row_dimensions[1].height = 20
     for col in range(1, 6):
         cell = ws2.cell(row=1, column=col)
@@ -170,6 +176,11 @@ def export_excel(request):
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     )
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    log_activity(
+        request, ActivityLog.ACTION_EXPORT,
+        f'Exported Excel report with {qs.count()} records',
+        module='reports',
+    )
     return response
 
 
@@ -209,7 +220,7 @@ def export_pdf(request):
 
     # Summary table
     cat_stats = list(qs.values('category__name').annotate(total=Count('id')).order_by('-total')[:10])
-    summary_data = [['Crime Category', 'Cases']]
+    summary_data = [['Crime Offence', 'Cases']]
     for stat in cat_stats:
         summary_data.append([stat['category__name'], str(stat['total'])])
 
@@ -225,12 +236,12 @@ def export_pdf(request):
         ('TOPPADDING', (0, 0), (-1, -1), 4),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
     ]))
-    elements.append(Paragraph("Top Crime Categories", styles['Heading2']))
+    elements.append(Paragraph("Top Crime Offences", styles['Heading2']))
     elements.append(summary_table)
     elements.append(Spacer(1, 0.6*cm))
 
     # Cases table (limited to 200 for PDF)
-    case_data = [['Case No.', 'Category', 'District', 'Date', 'Status', 'Officer']]
+    case_data = [['Case No.', 'Offence', 'District', 'Date', 'Status', 'Officer']]
     for case in qs[:200]:
         case_data.append([
             case.case_number[:15],
@@ -262,6 +273,11 @@ def export_pdf(request):
     filename = f"upcdas_report_{timezone.now().strftime('%Y%m%d_%H%M')}.pdf"
     response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    log_activity(
+        request, ActivityLog.ACTION_EXPORT,
+        f'Exported PDF report with {qs.count()} records',
+        module='reports',
+    )
     return response
 
 

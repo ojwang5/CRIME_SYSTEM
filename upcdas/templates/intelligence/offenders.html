@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Repeat Offenders – UPCDAS{% endblock %}
+{% block page_title %}Repeat Offender Assessment{% endblock %}
+
+{% block extra_head %}
+<style>
+  .risk-pill { font-size:.66rem; font-weight:800; padding:.18rem .5rem; border-radius:.3rem;
+    text-transform:uppercase; letter-spacing:.05em; }
+  .risk-low { background:#dcfce7; color:#166534; }
+  .risk-medium { background:#fef3c7; color:#92400e; }
+  .risk-high { background:#fee2e2; color:#991b1b; }
+  .risk-critical { background:#7f1d1d; color:#fff; }
+  .prob-track { height:6px; background:#eef2f7; border-radius:3px; overflow:hidden; min-width:64px; }
+  .prob-track span { display:block; height:100%; border-radius:3px; }
+  .offender-name { font-weight:700; color:#0f172a; }
+  .flag-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:.25rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Profiles</div>
+    <div class="fs-3 fw-bold">{{ stats.total }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Repeat suspects</div>
+    <div class="fs-3 fw-bold" style="color:#b45309;">{{ stats.repeat }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Wanted</div>
+    <div class="fs-3 fw-bold" style="color:#b91c1c;">{{ stats.wanted }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Critical risk</div>
+    <div class="fs-3 fw-bold" style="color:#7f1d1d;">{{ stats.critical }}</div></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold mb-1">Search</label>
+        <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Name, alias or district">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1">Risk level</label>
+        <select name="level" class="form-select form-select-sm">
+          <option value="">All levels</option>
+          <option value="critical" {% if selected_level == 'critical' %}selected{% endif %}>Critical</option>
+          <option value="high" {% if selected_level == 'high' %}selected{% endif %}>High</option>
+          <option value="medium" {% if selected_level == 'medium' %}selected{% endif %}>Medium</option>
+          <option value="low" {% if selected_level == 'low' %}selected{% endif %}>Low</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-sm btn-upf flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply</button>
+        <a href="{% url 'intelligence:offenders' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-person-exclamation me-2" style="color:#1B3A6B;"></i>Assessed suspect profiles</span>
+    <span class="text-muted" style="font-size:.76rem;">{{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="ps-3">Suspect</th>
+            <th>District</th>
+            <th class="text-center">Cases</th>
+            <th class="text-center">Arrests</th>
+            <th>Bail position</th>
+            <th style="min-width:140px;">Repeat risk</th>
+            <th class="text-end pe-3">Profile</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for offender in offenders %}
+          <tr>
+            <td class="ps-3">
+              <div class="offender-name">{{ offender.full_name|default:offender.profile_reference }}</div>
+              <div class="text-muted" style="font-size:.71rem;">
+                {{ offender.profile_reference }}
+                {% if offender.wanted %}<span class="badge bg-danger ms-1" style="font-size:.58rem;">WANTED</span>{% endif %}
+                {% if offender.dangerous %}<span class="badge bg-dark ms-1" style="font-size:.58rem;">DANGEROUS</span>{% endif %}
+              </div>
+            </td>
+            <td>{{ offender.district.name|default:"—" }}</td>
+            <td class="text-center">{{ offender.repeat_offender_count|add:1 }}</td>
+            <td class="text-center">{{ offender.arrest_count }}</td>
+            <td style="font-size:.8rem;">{{ offender.get_bail_status_display }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="prob-track flex-grow-1">
+                  <span style="width:{% widthratio offender.risk_probability 1 100 %}%;background:{% if offender.risk_level == 'critical' %}#7f1d1d{% elif offender.risk_level == 'high' %}#dc2626{% elif offender.risk_level == 'medium' %}#d97706{% else %}#059669{% endif %};"></span>
+                </div>
+                <span class="risk-pill risk-{{ offender.risk_level }}">{{ offender.get_risk_level_display }}</span>
+              </div>
+              <div class="text-muted mt-1" style="font-size:.68rem;">{% widthratio offender.risk_probability 1 100 %}% likelihood of reoffending</div>
+            </td>
+            <td class="text-end pe-3">
+              <a href="{% url 'intelligence:offender_detail' offender.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-5">
+            <i class="bi bi-person-x d-block mb-2" style="font-size:2rem;color:#cbd5e1;"></i>
+            No offender profiles match the current filters.
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="card-footer bg-white">
+    <nav>
+      <ul class="pagination pagination-sm mb-0 justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&level={{ selected_level }}&q={{ query }}">&laquo;</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&level={{ selected_level }}&q={{ query }}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

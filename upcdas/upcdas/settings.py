@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     'crimes',
     'analytics',
     'reports',
+    'ai_engine',
 ]
 
 MIDDLEWARE = [
@@ -66,19 +67,22 @@ WSGI_APPLICATION = 'upcdas.wsgi.application'
 
 # Database
 import os
-DATABASE_URL = config('DATABASE_URL', default=os.environ.get('DATABASE_URL', ''))
+DATABASE_URL = config('DATABASE_URL', default='')
 if DATABASE_URL:
     import dj_database_url
     DATABASES = {'default': dj_database_url.parse(DATABASE_URL)}
 else:
     DATABASES = {
         'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('PGDATABASE', 'heliumdb'),
-            'USER': os.environ.get('PGUSER', 'postgres'),
-            'PASSWORD': os.environ.get('PGPASSWORD', 'password'),
-            'HOST': os.environ.get('PGHOST', 'helium'),
-            'PORT': os.environ.get('PGPORT', '5432'),
+            'ENGINE': 'upcdas.mysql_compat',
+            'NAME': config('MYSQL_DATABASE', default='upcdas_db'),
+            'USER': config('MYSQL_USER', default='root'),
+            'PASSWORD': config('MYSQL_PASSWORD', default=''),
+            'HOST': config('MYSQL_HOST', default='127.0.0.1'),
+            'PORT': config('MYSQL_PORT', default='3306'),
+            'OPTIONS': {
+                'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+            },
         }
     }
 
@@ -114,11 +118,31 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
+# Leaflet, MarkerCluster and Leaflet.heat are vendored under static/vendor so
+# the map UI keeps working without a CDN connection. Base tiles are fetched by
+# our own proxy (see core.views.map_tile), which sends the User-Agent that the
+# OpenStreetMap/Carto usage policies require.
+MAP_TILE_USER_AGENT = config(
+    'MAP_TILE_USER_AGENT',
+    default='UPCDAS/1.0 (Uganda Police Force, Criminal Investigations Directorate;'
+            ' contact: upcdas@upf.go.ug)',
+)
+MAP_TILE_TIMEOUT = config('MAP_TILE_TIMEOUT', default=8, cast=int)
+# After a failed upstream lookup, serve the local fallback for this many seconds
+# before trying the network again. This keeps the offline map responsive.
+MAP_TILE_RETRY_SECONDS = config('MAP_TILE_RETRY_SECONDS', default=20, cast=int)
+
 # Media files
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# YoolaSMS delivery settings. Keep credentials in the environment, never in source control.
+YOOLASMS_API_KEY = config('YOOLASMS_API_KEY', default='')
+YOOLASMS_CALLBACK_SECRET = config('YOOLASMS_CALLBACK_SECRET', default='')
+YOOLASMS_SENDER = config('YOOLASMS_SENDER', default='YoolaSMS')
+YOOLASMS_SANDBOX = config('YOOLASMS_SANDBOX', default=False, cast=bool)
 
 # Crispy Forms
 CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap5'
@@ -144,4 +168,14 @@ REST_FRAMEWORK = {
 
 # Session
 SESSION_COOKIE_AGE = 86400  # 24 hours
-SESSION_SAVE_EVERY_REQUEST = True
+# Saving on every request writes the session row for every map tile request,
+# which is unnecessary DB load and can lock SQLite during map panning.
+SESSION_SAVE_EVERY_REQUEST = False
+
+# Optional local language model for CID brief drafting. When no provider is
+# configured (or the service is offline) the brief writer uses its built-in
+# narrative template, so report generation never depends on the network.
+INTELLIGENCE_LLM_PROVIDER = config('INTELLIGENCE_LLM_PROVIDER', default='')
+INTELLIGENCE_LLM_MODEL = config('INTELLIGENCE_LLM_MODEL', default='llama3.2:1b')
+INTELLIGENCE_LLM_URL = config('INTELLIGENCE_LLM_URL', default='http://127.0.0.1:11434')
+INTELLIGENCE_LLM_TIMEOUT = config('INTELLIGENCE_LLM_TIMEOUT', default=20, cast=int)

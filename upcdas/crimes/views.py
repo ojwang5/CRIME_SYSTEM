@@ -9,6 +9,8 @@ from django.utils import timezone
 from .models import CrimeCategory, Offence, CrimeCase, Evidence
 from .forms import CrimeCategoryForm, OffenceForm, CrimeCaseForm, EvidenceForm, CaseFilterForm
 from .views_offence import OffenceListView, OffenceCreateView, OffenceUpdateView, OffenceDeleteView
+from core.models import ActivityLog
+from core.services import log_activity
 import json
 
 
@@ -26,7 +28,13 @@ class CategoryCreateView(LoginRequiredMixin, CreateView):
     success_url = reverse_lazy('crimes:category_list')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Crime category created.')
+        messages.success(self.request, 'Crime offence created.')
+        log_activity(
+            self.request, ActivityLog.ACTION_CREATE,
+            f'Created crime offence "{form.instance.name}"',
+            module='categories', object_id=form.instance.pk,
+            object_repr=form.instance.name,
+        )
         return super().form_valid(form)
 
 
@@ -37,7 +45,13 @@ class CategoryUpdateView(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('crimes:category_list')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Crime category updated.')
+        messages.success(self.request, 'Crime offence updated.')
+        log_activity(
+            self.request, ActivityLog.ACTION_UPDATE,
+            f'Updated crime offence "{form.instance.name}"',
+            module='categories', object_id=form.instance.pk,
+            object_repr=form.instance.name,
+        )
         return super().form_valid(form)
 
 
@@ -112,6 +126,12 @@ class CrimeCaseCreateView(LoginRequiredMixin, CreateView):
         form.instance.created_by = self.request.user
         response = super().form_valid(form)
         messages.success(self.request, f'Crime case {self.object.case_number} created successfully.')
+        log_activity(
+            self.request, ActivityLog.ACTION_CREATE,
+            f'Created crime case {self.object.case_number}',
+            module='cases', object_id=self.object.pk,
+            object_repr=self.object.case_number,
+        )
         return response
 
     def get_success_url(self):
@@ -130,6 +150,12 @@ class CrimeCaseUpdateView(LoginRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, f'Case {self.object.case_number} updated.')
+        log_activity(
+            self.request, ActivityLog.ACTION_UPDATE,
+            f'Updated crime case {self.object.case_number}',
+            module='cases', object_id=self.object.pk,
+            object_repr=self.object.case_number,
+        )
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -158,6 +184,12 @@ def add_evidence(request, case_pk):
             evidence.case = case
             evidence.save()
             messages.success(request, 'Evidence uploaded successfully.')
+            log_activity(
+                request, ActivityLog.ACTION_UPLOAD,
+                f'Uploaded evidence "{evidence.title}" for case {case.case_number}',
+                module='evidence', object_id=evidence.pk,
+                object_repr=evidence.title,
+            )
         else:
             messages.error(request, 'Error uploading evidence. Please check the form.')
     return redirect('crimes:case_detail', pk=case_pk)
@@ -172,27 +204,102 @@ def crime_map(request):
     # Scope base queryset by role
     base_qs = CrimeCase.objects.all()
     if user.is_regional:
-        base_qs = base_qs.filter(region=user.region)
+        base_qs = base_qs.filter(region_id=user.region_id) if user.region_id else base_qs.none()
     elif user.is_district:
-        base_qs = base_qs.filter(district=user.district)
+        base_qs = base_qs.filter(district_id=user.district_id) if user.district_id else base_qs.none()
     elif user.is_station_registrar:
-        base_qs = base_qs.filter(station=user.station)
+        base_qs = base_qs.filter(station_id=user.station_id) if user.station_id else base_qs.none()
 
     cases_with_gps = base_qs.filter(
         latitude__isnull=False, longitude__isnull=False
     ).select_related('category', 'district', 'region').values(
-        'case_number', 'category__name', 'district__name', 'region__name',
-        'latitude', 'longitude', 'status', 'date_reported', 'victim_name'
+        'id', 'case_number', 'category__name', 'district__name', 'region__name',
+        'latitude', 'longitude', 'status', 'date_reported', 'date_occurred',
+        'victim_name', 'suspect_name', 'village', 'sub_county',
     )[:1000]
+
+    # Attach the stored offence assessment so the popup can show it.
+    from ai_engine.models import CasePrediction, Hotspot, PatrolPlan
+    from ai_engine.ml.features import DAY_NAMES
+    case_rows = list(cases_with_gps)
+    predictions = {
+        row.case_id: row
+        for row in CasePrediction.objects.filter(
+            case_id__in=[row['id'] for row in case_rows]
+        ).select_related('predicted_category').order_by('created_at')
+    }
+    status_labels = dict(CrimeCase.STATUS_CHOICES)
+    for row in case_rows:
+        prediction = predictions.get(row['id'])
+        row['predicted_category'] = (
+            prediction.predicted_category.name
+            if prediction and prediction.predicted_category_id else ''
+        )
+        row['prediction_confidence'] = (
+            round(prediction.confidence * 100) if prediction else None
+        )
+        row['status_label'] = status_labels.get(row['status'], row['status'])
+
+    # Intelligence layers — scoped to the same area as the case data.
+    hotspot_qs = Hotspot.objects.select_related('region', 'district', 'predicted_category')
+    plan_qs = PatrolPlan.objects.select_related('district', 'district__region', 'expected_category')
+    if user.is_regional:
+        hotspot_qs = hotspot_qs.filter(region_id=user.region_id) if user.region_id else hotspot_qs.none()
+        plan_qs = plan_qs.filter(district__region_id=user.region_id) if user.region_id else plan_qs.none()
+    elif user.is_district:
+        hotspot_qs = hotspot_qs.filter(district_id=user.district_id) if user.district_id else hotspot_qs.none()
+        plan_qs = plan_qs.filter(district_id=user.district_id) if user.district_id else plan_qs.none()
+    elif user.is_station_registrar:
+        if user.station_id:
+            hotspot_qs = hotspot_qs.filter(district_id=user.station.district_id)
+            plan_qs = plan_qs.filter(district_id=user.station.district_id)
+        else:
+            hotspot_qs = hotspot_qs.none()
+            plan_qs = plan_qs.none()
+
+    hotspots_geo = [
+        {
+            'lat': hotspot.center_lat,
+            'lon': hotspot.center_lon,
+            'radius': hotspot.radius_km,
+            'risk': hotspot.risk_score,
+            'level': hotspot.risk_level,
+            'category': hotspot.predicted_category.name if hotspot.predicted_category_id else '',
+            'district': hotspot.district.name if hotspot.district_id else '',
+            'region': hotspot.region.name,
+            'predicted': round(hotspot.predicted_count, 1),
+            'confidence': round(hotspot.confidence),
+            'window': hotspot.patrol_window,
+            'trend': hotspot.trend,
+        }
+        for hotspot in hotspot_qs.order_by('-risk_score')[:60]
+        if hotspot.center_lat is not None and hotspot.center_lon is not None
+    ]
+
+    plans_geo = [
+        {
+            'lat': plan.latitude,
+            'lon': plan.longitude,
+            'district': plan.district.name,
+            'region': plan.district.region.name if plan.district_id and plan.district.region_id else '',
+            'day': DAY_NAMES[plan.day_of_week] if 0 <= plan.day_of_week < 7 else '',
+            'window': f'{plan.hour_start:02d}:00–{plan.hour_end:02d}:59',
+            'priority': plan.priority,
+            'category': plan.expected_category.name if plan.expected_category_id else '',
+            'confidence': round(plan.confidence),
+        }
+        for plan in plan_qs.filter(priority__in=['high', 'medium'])[:80]
+        if plan.latitude is not None and plan.longitude is not None
+    ]
 
     # Station geo — scoped
     stations_qs = PoliceStation.objects.filter(latitude__isnull=False, longitude__isnull=False)
     if user.is_district:
-        stations_qs = stations_qs.filter(district=user.district)
-    elif user.is_station_registrar and user.station:
-        stations_qs = stations_qs.filter(pk=user.station_id)
+        stations_qs = stations_qs.filter(district_id=user.district_id) if user.district_id else stations_qs.none()
+    elif user.is_station_registrar:
+        stations_qs = stations_qs.filter(pk=user.station_id) if user.station_id else stations_qs.none()
     elif user.is_regional:
-        stations_qs = stations_qs.filter(region=user.region)
+        stations_qs = stations_qs.filter(region_id=user.region_id) if user.region_id else stations_qs.none()
 
     stations_geo = list(stations_qs.values('name', 'code', 'latitude', 'longitude', 'district__name'))
 
@@ -218,10 +325,48 @@ def crime_map(request):
         regions = Region.objects.none()
         districts = District.objects.none()
 
+    # Initial filters — used by assistant deep links such as
+    # /crimes/map/?district=Kampala&category=Robbery&status=open
+    def _resolve(model_qs, raw_value):
+        value = (raw_value or '').strip()
+        if not value:
+            return None
+        if value.isdigit():
+            return model_qs.filter(pk=int(value)).first()
+        return model_qs.filter(name__iexact=value).first()
+
+    region_obj = _resolve(regions, request.GET.get('region'))
+    district_obj = _resolve(districts, request.GET.get('district'))
+    category_obj = _resolve(
+        CrimeCategory.objects.filter(is_active=True), request.GET.get('category')
+    )
+    valid_statuses = {key for key, _ in CrimeCase.STATUS_CHOICES}
+    status_value = (request.GET.get('status') or '').strip()
+    if status_value not in valid_statuses:
+        status_value = ''
+
+    initial_filters = {
+        'region': region_obj.name if region_obj else '',
+        'district': district_obj.name if district_obj else '',
+        'category': category_obj.name if category_obj else '',
+        'status': status_value,
+        'q': (request.GET.get('q') or '').strip(),
+        'start': (request.GET.get('start') or '').strip(),
+        'end': (request.GET.get('end') or '').strip(),
+    }
+
     return render(request, 'crimes/map.html', {
-        'cases_json': json.dumps(list(cases_with_gps), default=str),
+        'cases_json': json.dumps(case_rows, default=str),
         'stations_json': json.dumps(stations_geo),
         'district_agg_json': json.dumps(district_agg, default=str),
+        'hotspots_json': json.dumps(hotspots_geo, default=str),
+        'plans_json': json.dumps(plans_geo, default=str),
+        'initial_filters_json': json.dumps(initial_filters),
+        'status_choices': CrimeCase.STATUS_CHOICES,
+        'case_url_base': reverse('crimes:case_detail', args=[0]).replace('/0/', '/'),
+        'tile_url_template': reverse(
+            'core:map_tile', args=['STYLE', 0, 0, 0]
+        ).replace('/STYLE/0/0/0.png', '/{style}/{z}/{x}/{y}.png'),
         'regions': regions,
         'districts': districts,
         'categories': CrimeCategory.objects.filter(is_active=True),

@@ -1,4 +1,49 @@
+from django.conf import settings
 from django.db import models
+
+
+class ActivityLog(models.Model):
+    ACTION_LOGIN = 'login'
+    ACTION_LOGOUT = 'logout'
+    ACTION_CREATE = 'create'
+    ACTION_UPDATE = 'update'
+    ACTION_DELETE = 'delete'
+    ACTION_VIEW = 'view'
+    ACTION_EXPORT = 'export'
+    ACTION_UPLOAD = 'upload'
+    ACTION_OTHER = 'other'
+
+    ACTION_CHOICES = [
+        (ACTION_LOGIN, 'Login'),
+        (ACTION_LOGOUT, 'Logout'),
+        (ACTION_CREATE, 'Create'),
+        (ACTION_UPDATE, 'Update'),
+        (ACTION_DELETE, 'Delete'),
+        (ACTION_VIEW, 'View'),
+        (ACTION_EXPORT, 'Export'),
+        (ACTION_UPLOAD, 'Upload'),
+        (ACTION_OTHER, 'Other'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='activity_logs'
+    )
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES, default=ACTION_OTHER)
+    module = models.CharField(max_length=50, blank=True)
+    description = models.TextField(blank=True)
+    object_id = models.PositiveIntegerField(null=True, blank=True)
+    object_repr = models.CharField(max_length=200, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Activity Log'
+        verbose_name_plural = 'Activity Logs'
+
+    def __str__(self):
+        return f"{self.user} – {self.get_action_display()} – {self.module}"
 
 
 class Region(models.Model):

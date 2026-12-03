@@ -13,6 +13,8 @@ urlpatterns = [
     path('crimes/', include('crimes.urls')),
     path('analytics/', include('analytics.urls')),
     path('reports/', include('reports.urls')),
+    path('intelligence/', include('ai_engine.urls')),
+    path('api/ai/', include('ai_engine.api.urls')),
 ]
 
 if settings.DEBUG:

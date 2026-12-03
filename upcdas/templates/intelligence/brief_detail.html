@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ brief.title }} – UPCDAS{% endblock %}
+{% block page_title %}CID Case Brief{% endblock %}
+
+{% block extra_head %}
+<style>
+  .brief-paper { background:#fff; border-radius:.5rem; box-shadow:0 2px 18px rgba(0,0,0,.1);
+    padding:2.5rem 3rem; max-width:900px; margin:0 auto; position:relative; }
+  .brief-paper::before { content:""; position:absolute; top:0; left:0; right:0; height:5px;
+    background:linear-gradient(90deg,#1B3A6B,#D4A017,#C0392B); border-radius:.5rem .5rem 0 0; }
+  .brief-body { white-space:pre-wrap; font-family:'Segoe UI',system-ui,sans-serif;
+    font-size:.9rem; line-height:1.7; color:#1e293b; }
+  .brief-meta { font-size:.72rem; color:#64748b; }
+  @media print {
+    .sidebar, .topbar, .main-content > .page-body > .mb-3, .no-print { display:none !important; }
+    .main-content { margin-left:0 !important; padding-top:0 !important; }
+    .brief-paper { box-shadow:none; padding:0; }
+    .brief-paper::before { display:none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
+  <a href="{% url 'intelligence:case_detail' brief.case.pk %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to case
+  </a>
+  <div class="d-flex gap-2">
+    <span class="badge {% if brief.status == 'final' %}bg-success{% else %}bg-secondary{% endif %} align-self-center">{{ brief.get_status_display }}</span>
+    <button onclick="window.print()" class="btn btn-sm btn-upf"><i class="bi bi-printer me-1"></i>Print brief</button>
+  </div>
+</div>
+
+<div class="brief-paper">
+  <div class="d-flex justify-content-between border-bottom pb-2 mb-3">
+    <div>
+      <div style="font-weight:800;letter-spacing:.08em;color:#1B3A6B;font-size:.78rem;">UGANDA POLICE FORCE</div>
+      <div style="font-size:.72rem;color:#64748b;">Criminal Investigations Directorate</div>
+    </div>
+    <div class="text-end brief-meta">
+      {{ brief.created_at|date:"d M Y, H:i" }}<br>
+      {{ brief.model_name }}
+    </div>
+  </div>
+
+  <h5 class="fw-bold mb-1" style="color:#0f172a;">{{ brief.title }}</h5>
+  <div class="brief-meta mb-3">
+    Case {{ brief.case.case_number }} · {{ brief.case.category.name }}
+    {% if brief.generated_by %}· prepared by {{ brief.generated_by.get_full_name|default:brief.generated_by.username }}{% endif %}
+  </div>
+
+  <div class="brief-body">{{ brief.body }}</div>
+
+  <div class="border-top mt-4 pt-2 brief-meta d-flex justify-content-between">
+    <span>UPCDAS intelligence workspace</span>
+    <span>Confidential — for police use only</span>
+  </div>
+</div>
+{% endblock %}

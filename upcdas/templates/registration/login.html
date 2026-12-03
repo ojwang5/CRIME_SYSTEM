@@ -145,10 +145,23 @@
     }
     .fill-btn:hover { color: var(--upf-navy); }
 
-    /* ── Footer ─────────────────────────────────────── */
+/* ── Footer ─────────────────────────────────────── */
     .login-footer {
       text-align: center; margin-top: 1.4rem;
       font-size: .68rem; color: rgba(255,255,255,.38);
+    }
+
+    /* ── Responsive / small screens ─────────────────── */
+    @media (max-width: 575.98px) {
+      html, body { align-items: flex-start; padding-top: 3vh; }
+      .card-inner { padding: 1.6rem 1.3rem 1.4rem; }
+      .crest-ring { width: 72px; height: 72px; }
+      .org-name { font-size: .85rem; letter-spacing: .08em; }
+      .motto { margin-bottom: 1.2rem; }
+      .demo-table { font-size: .68rem; }
+    }
+    @media (max-width: 360px) {
+      .card-inner { padding: 1.4rem 1rem 1.2rem; }
     }
   </style>
 </head>
@@ -168,7 +181,7 @@
       <!-- Org / system name -->
       <div class="org-name">Uganda Police Force</div>
       <div class="sys-name">Crime Data Collection &amp; Analytics System</div>
-      <div class="motto">Protect &amp; Serve</div>
+      <div class="motto">Crime Data Collection &amp; Analytics System</div>
 
       <!-- Error messages -->
       {% if form.non_field_errors %}

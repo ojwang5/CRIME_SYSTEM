@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Linked Cases – UPCDAS{% endblock %}
+{% block page_title %}Case Linkage Review{% endblock %}
+
+{% block extra_head %}
+<style>
+  .link-card { background:#fff; border-radius:.8rem; box-shadow:0 1px 8px rgba(0,0,0,.07);
+    border-left:4px solid #cbd5e1; padding:1rem 1.15rem; margin-bottom:.85rem; }
+  .link-card.strong { border-left-color:#10b981; }
+  .link-card.likely { border-left-color:#f59e0b; }
+  .link-card.possible { border-left-color:#0ea5e9; }
+  .link-case { flex:1; min-width:0; }
+  .link-case .ref { font-weight:800; color:#1B3A6B; font-size:.92rem; }
+  .link-case .meta { font-size:.73rem; color:#64748b; }
+  .score-ring { width:64px; height:64px; border-radius:50%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; color:#fff; font-weight:800; flex-shrink:0; }
+  .score-ring .num { font-size:1.15rem; line-height:1; }
+  .score-ring .lbl { font-size:.55rem; text-transform:uppercase; letter-spacing:.1em; opacity:.85; }
+  .breakdown { font-size:.74rem; color:#475569; }
+  .breakdown span { display:inline-block; background:#f1f5f9; border-radius:.3rem;
+    padding:.15rem .45rem; margin:.15rem .2rem 0 0; }
+  .stat-strip { background:#fff; border-radius:.8rem; padding:1rem 1.15rem;
+    box-shadow:0 1px 8px rgba(0,0,0,.07); }
+  .stat-strip .k { font-size:.65rem; text-transform:uppercase; letter-spacing:.08em; color:#64748b; font-weight:700; }
+  .stat-strip .v { font-size:1.6rem; font-weight:800; color:#0f172a; line-height:1.1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md"><div class="stat-strip"><div class="k">All suggestions</div><div class="v">{{ stats.total }}</div></div></div>
+  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Awaiting review</div><div class="v" style="color:#b45309;">{{ stats.pending }}</div></div></div>
+  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Confirmed</div><div class="v" style="color:#047857;">{{ stats.confirmed }}</div></div></div>
+  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Strong matches</div><div class="v">{{ stats.strong }}</div></div></div>
+  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Possible gang series</div><div class="v" style="color:#991b1b;">{{ stats.gangs }}</div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1">Search cases</label>
+        <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Case number or suspect">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Review status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All statuses</option>
+          <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+          <option value="confirmed" {% if selected_status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+          <option value="more_info" {% if selected_status == 'more_info' %}selected{% endif %}>More information</option>
+          <option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>Rejected</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Match strength</label>
+        <select name="strength" class="form-select form-select-sm">
+          <option value="">Any strength</option>
+          <option value="strong" {% if selected_strength == 'strong' %}selected{% endif %}>Strong (85+)</option>
+          <option value="likely" {% if selected_strength == 'likely' %}selected{% endif %}>Likely (70–84)</option>
+          <option value="possible" {% if selected_strength == 'possible' %}selected{% endif %}>Possible (55–69)</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button class="btn btn-sm btn-upf flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+        <a href="{% url 'intelligence:links' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% for link in links %}
+<div class="link-card {{ link.strength }}">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div class="link-case">
+      <div class="ref"><a href="{% url 'intelligence:case_detail' link.case_a.pk %}" class="text-decoration-none" style="color:#1B3A6B;">{{ link.case_a.case_number }}</a></div>
+      <div class="meta">{{ link.case_a.category.name }} · {{ link.case_a.district.name }} · {{ link.case_a.date_reported|date:"d M Y" }}</div>
+      <div class="meta mt-1">Suspect: {{ link.case_a.suspect_name|default:"Not identified" }}</div>
+    </div>
+    <div class="text-center" style="flex-shrink:0;">
+      <i class="bi bi-arrow-left-right" style="font-size:1.2rem;color:#94a3b8;"></i>
+      {% if link.same_gang %}<div style="font-size:.6rem;font-weight:800;color:#991b1b;letter-spacing:.06em;">SAME GANG</div>{% endif %}
+    </div>
+    <div class="link-case">
+      <div class="ref"><a href="{% url 'intelligence:case_detail' link.case_b.pk %}" class="text-decoration-none" style="color:#1B3A6B;">{{ link.case_b.case_number }}</a></div>
+      <div class="meta">{{ link.case_b.category.name }} · {{ link.case_b.district.name }} · {{ link.case_b.date_reported|date:"d M Y" }}</div>
+      <div class="meta mt-1">Suspect: {{ link.case_b.suspect_name|default:"Not identified" }}</div>
+    </div>
+    <div class="score-ring" style="background:{% if link.score >= 85 %}#10b981{% elif link.score >= 70 %}#f59e0b{% else %}#0ea5e9{% endif %};">
+      <span class="num">{{ link.score }}</span><span class="lbl">match</span>
+    </div>
+  </div>
+
+  <div class="row g-3 mt-2 align-items-start">
+    <div class="col-md-7">
+      <div class="breakdown mb-2">{{ link.explanation }}</div>
+      <div class="breakdown">
+        <span>TF-IDF cosine {{ link.cosine_score|floatformat:2 }}</span>
+        <span>Nearest-neighbour {{ link.nb_probability|floatformat:2 }}</span>
+        {% for tag in link.shared_mo %}<span>{{ tag }}</span>{% endfor %}
+      </div>
+    </div>
+    <div class="col-md-5">
+      {% if link.status == 'pending' %}
+      <form method="post" action="{% url 'intelligence:review_link' link.pk %}" class="d-flex flex-wrap gap-1 justify-content-md-end">
+        {% csrf_token %}
+        <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px;" placeholder="Review note (optional)">
+        <button name="decision" value="confirm" class="btn btn-sm btn-success"><i class="bi bi-check2"></i> Confirm</button>
+        <button name="decision" value="more_info" class="btn btn-sm btn-outline-primary"><i class="bi bi-question-circle"></i></button>
+        <button name="decision" value="reject" class="btn btn-sm btn-outline-danger"><i class="bi bi-x"></i></button>
+      </form>
+      {% else %}
+      <div class="text-md-end">
+        <span class="badge {% if link.status == 'confirmed' %}bg-success{% elif link.status == 'rejected' %}bg-secondary{% else %}bg-info text-dark{% endif %}">
+          {{ link.get_status_display }}
+        </span>
+        <div class="text-muted mt-1" style="font-size:.7rem;">
+          {% if link.reviewer %}by {{ link.reviewer.get_full_name|default:link.reviewer.username }}{% endif %}
+          {% if link.reviewed_at %} · {{ link.reviewed_at|date:"d M Y" }}{% endif %}
+        </div>
+        {% if link.reason %}<div class="text-muted mt-1" style="font-size:.74rem;">“{{ link.reason }}”</div>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% empty %}
+<div class="card">
+  <div class="card-body text-center text-muted py-5">
+    <i class="bi bi-diagram-3 d-block mb-2" style="font-size:2.2rem;color:#cbd5e1;"></i>
+    No linkage suggestions match the current filters.
+  </div>
+</div>
+{% endfor %}
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="mt-3">
+  <ul class="pagination pagination-sm justify-content-center">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&status={{ selected_status }}&strength={{ selected_strength }}&q={{ query }}">&laquo;</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&status={{ selected_status }}&strength={{ selected_strength }}&q={{ query }}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}
