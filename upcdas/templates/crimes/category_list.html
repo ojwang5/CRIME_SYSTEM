@@ -1,10 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}Crime Offences – UPCDAS{% endblock %}
+{% block title %}Crime Offences – CDCAS{% endblock %}
 {% block page_title %}Crime Offences{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
   <span class="text-muted small">{{ categories.count }} offences</span>
-  <a href="{% url 'crimes:category_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Offence</a>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'crimes:category_bulk_upload' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-cloud-arrow-up me-1"></i>Bulk Upload</a>
+    <a href="{% url 'crimes:category_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Offence</a>
+  </div>
 </div>
 <div class="card">
   <div class="card-body p-0">

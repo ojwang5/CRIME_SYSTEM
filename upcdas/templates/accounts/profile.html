@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}My Profile – UPCDAS{% endblock %}
+{% block title %}My Profile – CDCAS{% endblock %}
 {% block page_title %}Officer Profile{% endblock %}
 
 {% block content %}
@@ -8,8 +8,8 @@
 
   <!-- Profile card -->
   <div class="col-lg-4">
-    <div class="card text-center" style="border-radius:.9rem; overflow:hidden;">
-      <div style="background:linear-gradient(135deg,#1B3A6B,#2c5282); padding:2rem 1rem 1rem;">
+    <div class="card text-center" style="border-radius:.5rem; overflow:hidden;">
+      <div style="background:#1B3A6B; padding:2rem 1rem 1rem;">
         <div style="width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.15);
                     display:flex;align-items:center;justify-content:center;
                     margin:0 auto .75rem;font-size:2rem;font-weight:800;color:#fff;
@@ -49,7 +49,7 @@
   <!-- Details card -->
   <div class="col-lg-8">
     <div class="card" style="border-radius:.9rem;">
-      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;border-radius:.9rem .9rem 0 0;">
+      <div class="card-header py-3 panel-head-navy">
         <i class="bi bi-person-lines-fill me-2"></i>Account Information
       </div>
       <div class="card-body">
@@ -68,7 +68,7 @@
           </div>
           <div class="col-md-6">
             <label class="form-label text-muted small fw-bold text-uppercase">Role</label>
-            <div><span class="badge" style="background:#1B3A6B;">{{ profile_user.get_role_display }}</span></div>
+            <div><span class="badge bg-navy">{{ profile_user.get_role_display }}</span></div>
           </div>
           <div class="col-md-6">
             <label class="form-label text-muted small fw-bold text-uppercase">Badge Number</label>
@@ -89,7 +89,7 @@
         </div>
 
         <hr class="my-3">
-        <h6 class="fw-bold text-muted mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;">
+        <h6 class="fw-bold text-muted mb-3 label-caps">
           <i class="bi bi-geo-alt me-1"></i>Assignment
         </h6>
         <div class="row g-3">
@@ -120,7 +120,7 @@
         </div>
 
         <hr class="my-3">
-        <h6 class="fw-bold text-muted mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;">
+        <h6 class="fw-bold text-muted mb-3 label-caps">
           <i class="bi bi-shield-lock me-1"></i>Security
         </h6>
         <div class="row g-3">

@@ -1,16 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}Monthly Summary – UPCDAS{% endblock %}
+{% block title %}Monthly Summary – CDCAS{% endblock %}
 {% block page_title %}Monthly Crime Summary – {{ year }}{% endblock %}
 {% block content %}
-<style>
-  .monthly-card-header { transition: background .2s; }
-</style>
 <div class="d-flex gap-2 mb-4 align-items-center flex-wrap">
   <form method="get" class="d-flex gap-2 flex-wrap">
     <select name="year" class="form-select form-select-sm" style="width:120px;min-width:100px;max-width:100%;">
       {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
     </select>
-    <select name="region" class="form-select form-select-sm" style="width:200px;min-width:170px;max-width:100%;">
+    <select name="region" class="form-select form-select-sm filter-w-200b">
       <option value="">All Regions</option>
       {% for r in regions %}<option value="{{ r.pk }}" {% if current_region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
     </select>

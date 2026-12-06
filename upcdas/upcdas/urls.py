@@ -21,6 +21,6 @@ if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
-admin.site.site_header = "Uganda Police Force – UPCDAS"
-admin.site.site_title = "UPCDAS Admin"
+admin.site.site_header = "Uganda Police Force – CDCAS"
+admin.site.site_title = "CDCAS Admin"
 admin.site.index_title = "Crime Data Administration"

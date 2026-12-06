@@ -1,92 +1,32 @@
 {% extends 'base.html' %}
 
-{% block title %}Patrol Planner – UPCDAS{% endblock %}
+{% block title %}Patrol Planner – CDCAS{% endblock %}
 {% block page_title %}Patrol Planner{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<style>
-  #patrolMap { 
-    height: 420px;
-    border-radius: .8rem; 
-  }
-  .day-col { 
-    background:#fff;
-     border-radius:.8rem; 
-     box-shadow:0 1px 8px rgba(0,0,0,.07);
-    height:100%; 
-  }
-  .day-col-head { 
-    padding:.7rem 1rem; 
-    border-bottom:1px solid #eef2f7; 
-    font-weight:800;
-    color:#1B3A6B; 
-    font-size:.84rem; 
-    text-transform:uppercase; 
-    letter-spacing:.06em;
-    display:flex; 
-    justify-content:space-between; 
-    align-items:center; 
-  }
-  .plan-item { 
-    padding:.65rem .9rem;
-     border-bottom:1px solid #f1f5f9;
-     }
-  .plan-item:last-child { 
-    border-bottom:none; 
-  }
-  .plan-window { 
-    font-weight:800; 
-    color:#0f172a; 
-    font-size:.82rem;
-   }
-  .plan-meta {
-     font-size:.72rem; 
-     color:#64748b;
-     }
-  .prio-chip { 
-    font-size:.6rem; 
-    font-weight:800; 
-    padding:.16rem .45rem;
-     border-radius:.28rem;
-    text-transform:uppercase; 
-    letter-spacing:.04em; 
-  }
-  .prio-high {
-     background:#fee2e2; 
-     color:#991b1b; 
-    }
-  .prio-medium { 
-    background:#fef3c7; 
-    color:#92400e; 
-  }
-  .prio-low { 
-    background:#e2e8f0; 
-    color:#475569;
-     }
-</style>
 {% endblock %}
 
 {% block content %}
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3"><div class="card"><div class="card-body">
-    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Planned windows</div>
+    <div class="text-uppercase text-muted fw-bold micro-caps">Planned windows</div>
     <div class="fs-3 fw-bold">{{ stats.total }}</div></div></div></div>
   <div class="col-6 col-md-3"><div class="card"><div class="card-body">
-    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">High priority</div>
-    <div class="fs-3 fw-bold" style="color:#b91c1c;">{{ stats.high }}</div></div></div></div>
+    <div class="text-uppercase text-muted fw-bold micro-caps">High priority</div>
+    <div class="fs-3 fw-bold text-red-strong">{{ stats.high }}</div></div></div></div>
   <div class="col-6 col-md-3"><div class="card"><div class="card-body">
-    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Districts covered</div>
+    <div class="text-uppercase text-muted fw-bold micro-caps">Districts covered</div>
     <div class="fs-3 fw-bold">{{ stats.districts }}</div></div></div></div>
   <div class="col-6 col-md-3"><div class="card"><div class="card-body">
-    <div class="text-uppercase text-muted fw-bold" style="font-size:.65rem;letter-spacing:.08em;">Evening deployments</div>
-    <div class="fs-3 fw-bold" style="color:#b45309;">{{ stats.evening }}</div></div></div></div>
+    <div class="text-uppercase text-muted fw-bold micro-caps">Evening deployments</div>
+    <div class="fs-3 fw-bold text-amber-dark">{{ stats.evening }}</div></div></div></div>
 </div>
 
 <div class="card mb-4">
   <div class="card-header py-3 d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-geo me-2" style="color:#1B3A6B;"></i>Patrol deployment map</span>
-    <span class="text-muted" style="font-size:.74rem;">Circles show suggested coverage points</span>
+    <span><i class="bi bi-geo me-2 ink-navy"></i>Patrol deployment map</span>
+    <span class="text-muted fs-74">Circles show suggested coverage points</span>
   </div>
   <div class="card-body p-2"><div id="patrolMap"></div></div>
 </div>
@@ -138,7 +78,7 @@
           <span class="prio-chip prio-{{ plan.priority }}">{{ plan.get_priority_display }}</span>
         </div>
         <div class="plan-meta mt-1">
-          <i class="bi bi-bullseye me-1" style="color:#D4A017;"></i>{{ plan.expected_category.name|default:"General patrol" }}
+          <i class="bi bi-bullseye me-1 text-gold"></i>{{ plan.expected_category.name|default:"General patrol" }}
           · {{ plan.confidence|floatformat:0 }}% confidence
         </div>
         {% if plan.rationale %}<div class="plan-meta mt-1">{{ plan.rationale }}</div>{% endif %}
@@ -149,7 +89,7 @@
   {% empty %}
   <div class="col-12">
     <div class="card"><div class="card-body text-center text-muted py-5">
-      <i class="bi bi-calendar-x d-block mb-2" style="font-size:2.2rem;color:#cbd5e1;"></i>
+      <i class="bi bi-calendar-x d-block mb-2 empty-icon-2xl"></i>
       No patrol plans match the current filters.
     </div></div>
   </div>

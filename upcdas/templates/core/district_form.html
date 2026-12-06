@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
-{% block title %}District Form – UPCDAS{% endblock %}
+{% block title %}District Form – CDCAS{% endblock %}
 {% block page_title %}{% if object %}Edit District{% else %}New District{% endif %}{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-md-8">
     <div class="card">
-      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;"><i class="bi bi-building me-2"></i>District Form</div>
+      <div class="card-header py-3 bg-navy-strong"><i class="bi bi-building me-2"></i>District Form</div>
       <div class="card-body p-4">
         <form method="post" novalidate>{% csrf_token %}{% crispy form %}</form>
       </div>

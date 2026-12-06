@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
-{% block title %}{% if object %}Edit Category{% else %}New Category{% endif %} – UPCDAS{% endblock %}
+{% block title %}{% if object %}Edit Category{% else %}New Category{% endif %} – CDCAS{% endblock %}
 {% block page_title %}{% if object %}Edit Category{% else %}Add New Category{% endif %}{% endblock %}
 
 {% block content %}
@@ -17,7 +17,7 @@
 <div class="row justify-content-center">
   <div class="col-lg-8">
     <div class="card">
-      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;">
+      <div class="card-header py-3 bg-navy-strong">
         <i class="bi bi-shield-exclamation me-2"></i>
         {% if object %}Edit Category — {{ object.name }}{% else %}Define a New Category{% endif %}
       </div>

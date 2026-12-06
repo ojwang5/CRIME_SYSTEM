@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Users – UPCDAS{% endblock %}
+{% block title %}Users – CDCAS{% endblock %}
 {% block page_title %}System Users{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between mb-3 align-items-center flex-wrap gap-2">
   <form method="get" class="d-flex gap-2 flex-wrap">
-    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search users…" value="{{ request.GET.q }}" style="width:200px;min-width:160px;max-width:100%;">
-    <select name="role" class="form-select form-select-sm" style="width:200px;min-width:160px;max-width:100%;">
+    <input type="text" name="q" class="form-control form-control-sm filter-w-200a" placeholder="Search users…" value="{{ request.GET.q }}">
+    <select name="role" class="form-select form-select-sm filter-w-200a">
       <option value="">All Roles</option>
       {% for val, label in role_choices %}<option value="{{ val }}" {% if request.GET.role == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
@@ -24,7 +24,7 @@
         <tr>
           <td class="fw-semibold">{{ u.get_full_name|default:u.username }}</td>
           <td><code>{{ u.username }}</code></td>
-          <td><span class="badge" style="background:#1B3A6B;">{{ u.get_role_display }}</span></td>
+          <td><span class="badge bg-navy">{{ u.get_role_display }}</span></td>
           <td>{{ u.region.name|default:"–" }}</td>
           <td>{{ u.district.name|default:"–" }}</td>
           <td>{{ u.station.name|default:"–" }}</td>

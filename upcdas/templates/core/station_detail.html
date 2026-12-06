@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}{{ station.name }} – UPCDAS{% endblock %}
+{% block title %}{{ station.name }} – CDCAS{% endblock %}
 {% block page_title %}{{ station.name }}{% endblock %}
 {% block content %}
 <div class="row g-3">
   <div class="col-md-6">
     <div class="card">
-      <div class="card-header py-3" style="background:#1B3A6B;color:#fff;"><i class="bi bi-house me-2"></i>Station Details</div>
+      <div class="card-header py-3 bg-navy-strong"><i class="bi bi-house me-2"></i>Station Details</div>
       <div class="card-body">
         <dl class="row">
           <dt class="col-sm-5">Station Name</dt><dd class="col-sm-7">{{ station.name }}</dd>

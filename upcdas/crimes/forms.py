@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from django import forms
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Submit, Row, Column, Fieldset, HTML
+from . import bulk_import
 from .models import CrimeCategory, Offence, CrimeCase, Evidence
 
 
@@ -64,10 +67,6 @@ class CrimeCaseForm(forms.ModelForm):
                 self.fields['station'].initial = user.station
                 self.fields['district'].initial = user.district
                 self.fields['region'].initial = user.region
-
-        # Terminology swap labels (DB field names preserved under Option B)
-        self.fields['category'].label = 'Offence'
-        self.fields['offence'].label = 'Category'
 
         self.helper = FormHelper()
         self.helper.layout = Layout(
@@ -158,6 +157,35 @@ class OffenceForm(forms.ModelForm):
             'description',
             Submit('submit', 'Save Category', css_class='btn btn-primary px-4'),
         )
+
+
+class BulkUploadForm(forms.Form):
+    file = forms.FileField(
+        label='CSV or Excel file',
+        widget=forms.ClearableFileInput(attrs={'accept': '.csv,.xlsx,.xlsm'}),
+        help_text='Upload a .csv, .xlsx or .xlsm file. Download the template below if you need the exact columns.',
+    )
+
+    def clean_file(self):
+        upload = self.cleaned_data['file']
+        suffix = Path(upload.name or '').suffix.lower()
+        if suffix not in {'.csv', '.xlsx', '.xlsm'}:
+            raise forms.ValidationError('Use a .csv, .xlsx or .xlsm file.')
+        if upload.size > bulk_import.MAX_UPLOAD_BYTES:
+            raise forms.ValidationError(
+                f'The file is larger than '
+                f'{bulk_import.MAX_UPLOAD_BYTES // (1024 * 1024)} MB. Split it into smaller files.'
+            )
+        return upload
+
+
+class BulkUploadWithUpdateForm(BulkUploadForm):
+    update_existing = forms.BooleanField(
+        required=False,
+        initial=False,
+        label='Update existing records',
+        help_text='When ticked, rows that match an existing record are updated instead of skipped.',
+    )
 
 
 class CaseFilterForm(forms.Form):

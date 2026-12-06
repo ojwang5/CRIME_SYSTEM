@@ -1,37 +1,14 @@
 {% extends 'base.html' %}
 
-{% block title %}Linked Cases – UPCDAS{% endblock %}
+{% block title %}Linked Cases – CDCAS{% endblock %}
 {% block page_title %}Case Linkage Review{% endblock %}
 
-{% block extra_head %}
-<style>
-  .link-card { background:#fff; border-radius:.8rem; box-shadow:0 1px 8px rgba(0,0,0,.07);
-    border-left:4px solid #cbd5e1; padding:1rem 1.15rem; margin-bottom:.85rem; }
-  .link-card.strong { border-left-color:#10b981; }
-  .link-card.likely { border-left-color:#f59e0b; }
-  .link-card.possible { border-left-color:#0ea5e9; }
-  .link-case { flex:1; min-width:0; }
-  .link-case .ref { font-weight:800; color:#1B3A6B; font-size:.92rem; }
-  .link-case .meta { font-size:.73rem; color:#64748b; }
-  .score-ring { width:64px; height:64px; border-radius:50%; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; color:#fff; font-weight:800; flex-shrink:0; }
-  .score-ring .num { font-size:1.15rem; line-height:1; }
-  .score-ring .lbl { font-size:.55rem; text-transform:uppercase; letter-spacing:.1em; opacity:.85; }
-  .breakdown { font-size:.74rem; color:#475569; }
-  .breakdown span { display:inline-block; background:#f1f5f9; border-radius:.3rem;
-    padding:.15rem .45rem; margin:.15rem .2rem 0 0; }
-  .stat-strip { background:#fff; border-radius:.8rem; padding:1rem 1.15rem;
-    box-shadow:0 1px 8px rgba(0,0,0,.07); }
-  .stat-strip .k { font-size:.65rem; text-transform:uppercase; letter-spacing:.08em; color:#64748b; font-weight:700; }
-  .stat-strip .v { font-size:1.6rem; font-weight:800; color:#0f172a; line-height:1.1; }
-</style>
-{% endblock %}
 
 {% block content %}
 <div class="row g-3 mb-4">
   <div class="col-6 col-md"><div class="stat-strip"><div class="k">All suggestions</div><div class="v">{{ stats.total }}</div></div></div>
-  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Awaiting review</div><div class="v" style="color:#b45309;">{{ stats.pending }}</div></div></div>
-  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Confirmed</div><div class="v" style="color:#047857;">{{ stats.confirmed }}</div></div></div>
+  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Awaiting review</div><div class="v text-amber-dark">{{ stats.pending }}</div></div></div>
+  <div class="col-6 col-md"><div class="stat-strip"><div class="k">Confirmed</div><div class="v text-green">{{ stats.confirmed }}</div></div></div>
   <div class="col-6 col-md"><div class="stat-strip"><div class="k">Strong matches</div><div class="v">{{ stats.strong }}</div></div></div>
   <div class="col-6 col-md"><div class="stat-strip"><div class="k">Possible gang series</div><div class="v" style="color:#991b1b;">{{ stats.gangs }}</div></div></div>
 </div>
@@ -74,7 +51,7 @@
 <div class="link-card {{ link.strength }}">
   <div class="d-flex flex-wrap align-items-center gap-3">
     <div class="link-case">
-      <div class="ref"><a href="{% url 'intelligence:case_detail' link.case_a.pk %}" class="text-decoration-none" style="color:#1B3A6B;">{{ link.case_a.case_number }}</a></div>
+      <div class="ref"><a href="{% url 'intelligence:case_detail' link.case_a.pk %}" class="text-decoration-none ink-navy">{{ link.case_a.case_number }}</a></div>
       <div class="meta">{{ link.case_a.category.name }} · {{ link.case_a.district.name }} · {{ link.case_a.date_reported|date:"d M Y" }}</div>
       <div class="meta mt-1">Suspect: {{ link.case_a.suspect_name|default:"Not identified" }}</div>
     </div>
@@ -83,7 +60,7 @@
       {% if link.same_gang %}<div style="font-size:.6rem;font-weight:800;color:#991b1b;letter-spacing:.06em;">SAME GANG</div>{% endif %}
     </div>
     <div class="link-case">
-      <div class="ref"><a href="{% url 'intelligence:case_detail' link.case_b.pk %}" class="text-decoration-none" style="color:#1B3A6B;">{{ link.case_b.case_number }}</a></div>
+      <div class="ref"><a href="{% url 'intelligence:case_detail' link.case_b.pk %}" class="text-decoration-none ink-navy">{{ link.case_b.case_number }}</a></div>
       <div class="meta">{{ link.case_b.category.name }} · {{ link.case_b.district.name }} · {{ link.case_b.date_reported|date:"d M Y" }}</div>
       <div class="meta mt-1">Suspect: {{ link.case_b.suspect_name|default:"Not identified" }}</div>
     </div>
@@ -115,11 +92,11 @@
         <span class="badge {% if link.status == 'confirmed' %}bg-success{% elif link.status == 'rejected' %}bg-secondary{% else %}bg-info text-dark{% endif %}">
           {{ link.get_status_display }}
         </span>
-        <div class="text-muted mt-1" style="font-size:.7rem;">
+        <div class="text-muted mt-1 fs-70">
           {% if link.reviewer %}by {{ link.reviewer.get_full_name|default:link.reviewer.username }}{% endif %}
           {% if link.reviewed_at %} · {{ link.reviewed_at|date:"d M Y" }}{% endif %}
         </div>
-        {% if link.reason %}<div class="text-muted mt-1" style="font-size:.74rem;">“{{ link.reason }}”</div>{% endif %}
+        {% if link.reason %}<div class="text-muted mt-1 fs-74">“{{ link.reason }}”</div>{% endif %}
       </div>
       {% endif %}
     </div>
@@ -128,7 +105,7 @@
 {% empty %}
 <div class="card">
   <div class="card-body text-center text-muted py-5">
-    <i class="bi bi-diagram-3 d-block mb-2" style="font-size:2.2rem;color:#cbd5e1;"></i>
+    <i class="bi bi-diagram-3 d-block mb-2 empty-icon-2xl"></i>
     No linkage suggestions match the current filters.
   </div>
 </div>

@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
-{% block title %}Crime Trends – UPCDAS{% endblock %}
+{% block title %}Crime Trends – CDCAS{% endblock %}
 {% block page_title %}Crime Trend Analysis{% endblock %}
 {% block content %}
 <div class="d-flex gap-2 mb-4 flex-wrap">
   <form method="get" class="d-flex gap-2 flex-wrap">
-    <select name="category" class="form-select form-select-sm" style="width:220px;min-width:180px;max-width:100%;">
+    <select name="category" class="form-select form-select-sm filter-w-220">
       <option value="">All Crime Types</option>
       {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
     </select>

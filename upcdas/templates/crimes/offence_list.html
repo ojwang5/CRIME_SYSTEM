@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Categories – UPCDAS{% endblock %}
+{% block title %}Categories – CDCAS{% endblock %}
 {% block page_title %}Manage Categories{% endblock %}
 
 {% block content %}
@@ -8,18 +8,23 @@
   <div>
     <p class="text-muted mb-0">Define specific categories within each crime offence. These appear in the Case Entry form.</p>
   </div>
-  <a href="{% url 'crimes:offence_create' %}" class="btn btn-primary">
-    <i class="bi bi-plus-circle me-1"></i>New Category
-  </a>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'crimes:offence_bulk_upload' %}" class="btn btn-outline-dark">
+      <i class="bi bi-cloud-arrow-up me-1"></i>Bulk Upload
+    </a>
+    <a href="{% url 'crimes:offence_create' %}" class="btn btn-primary">
+      <i class="bi bi-plus-circle me-1"></i>New Category
+    </a>
+  </div>
 </div>
 
 <!-- Filter bar -->
 <div class="card mb-3">
   <div class="card-body py-2">
 <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
-      <input type="text" name="q" class="form-control form-control-sm" style="width:220px;max-width:100%;min-width:170px;"
+      <input type="text" name="q" class="form-control form-control-sm filter-w-220b"
              placeholder="Search category name…" value="{{ request.GET.q }}">
-      <select name="category" class="form-select form-select-sm" style="width:220px;max-width:100%;min-width:170px;">
+      <select name="category" class="form-select form-select-sm filter-w-220b">
         <option value="">All Offences</option>
         {% for c in categories %}
         <option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
@@ -36,12 +41,12 @@
 {% regroup offences by category as by_category %}
 {% for group in by_category %}
 <div class="card mb-3">
-  <div class="card-header d-flex align-items-center justify-content-between py-2"
-       style="background:linear-gradient(90deg,#1B3A6B,#254d8c);color:#fff;">
+  <div class="card-header d-flex align-items-center justify-content-between py-2 bg-navy-strong"
+      >
     <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-tags-fill" style="color:#D4A017;"></i>
+      <i class="bi bi-tags-fill text-gold"></i>
       <span class="fw-bold">{{ group.grouper.name }}</span>
-      <span class="badge" style="background:rgba(255,255,255,.2);">{{ group.list|length }} category{{ group.list|length|pluralize }}</span>
+      <span class="badge bg-white-20">{{ group.list|length }} category{{ group.list|length|pluralize }}</span>
     </div>
     <span class="badge" style="background:#D4A017;color:#1B3A6B;font-size:.7rem;">
       {{ group.grouper.get_severity_display }} severity

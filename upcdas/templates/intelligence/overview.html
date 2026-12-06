@@ -1,49 +1,8 @@
 {% extends 'base.html' %}
 
-{% block title %}Intelligence Overview – UPCDAS{% endblock %}
+{% block title %}Intelligence Overview – CDCAS{% endblock %}
 {% block page_title %}Crime Intelligence Overview{% endblock %}
 
-{% block extra_head %}
-<style>
-  .intel-hero {
-    background: linear-gradient(120deg, #1B3A6B 0%, #24497f 55%, #2f5a94 100%);
-    border-radius: 1rem; color: #fff; padding: 1.5rem 1.75rem;
-    box-shadow: 0 6px 24px rgba(13,36,68,.25); position: relative; overflow: hidden;
-  }
-  .intel-hero::after {
-    content: ""; position: absolute; right: -60px; top: -60px;
-    width: 240px; height: 240px; border-radius: 50%;
-    background: rgba(212,160,23,.14);
-  }
-  .intel-hero h2 { font-weight: 800; letter-spacing: -.02em; margin-bottom: .35rem; }
-  .intel-hero p { color: rgba(255,255,255,.78); max-width: 620px; margin: 0; font-size: .92rem; }
-  .mini-stat {
-    background: #fff; border-radius: .85rem; padding: 1rem 1.1rem; height: 100%;
-    box-shadow: 0 1px 8px rgba(0,0,0,.08); border-left: 4px solid var(--accent, #1B3A6B);
-  }
-  .mini-stat .label { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em;
-    color: #64748b; font-weight: 700; }
-  .mini-stat .value { font-size: 1.8rem; font-weight: 800; color: #0f172a; line-height: 1.15; }
-  .mini-stat .hint { font-size: .74rem; color: #94a3b8; }
-  .heat-row { display: flex; align-items: center; gap: .65rem; padding: .42rem 0;
-    border-bottom: 1px solid #f1f5f9; }
-  .heat-row:last-child { border-bottom: none; }
-  .risk-chip { font-size: .68rem; font-weight: 800; padding: .22rem .55rem; border-radius: .35rem;
-    letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-  .risk-low { background: #dcfce7; color: #166534; }
-  .risk-medium { background: #fef3c7; color: #92400e; }
-  .risk-high { background: #fee2e2; color: #991b1b; }
-  .risk-critical { background: #7f1d1d; color: #fff; }
-  .factor-list { list-style: none; padding: 0; margin: 0; }
-  .factor-list li { font-size: .78rem; color: #475569; padding: .2rem 0; }
-  .factor-list li::before { content: "▸"; color: #D4A017; margin-right: .4rem; }
-  .model-tag { font-size: .68rem; font-weight: 700; padding: .18rem .5rem;
-    border-radius: 999px; background: #eef2ff; color: #3730a3; }
-  .empty-state { text-align: center; padding: 2.5rem 1rem; }
-  .empty-state i { font-size: 2.6rem; color: #cbd5e1; }
-  .table-sm td, .table-sm th { vertical-align: middle; }
-</style>
-{% endblock %}
 
 {% block content %}
 <div class="intel-hero mb-4">
@@ -136,25 +95,25 @@
 <div class="row g-3 mb-4">
   <div class="col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-tags me-2" style="color:#1B3A6B;"></i>Predicted offence mix</div>
+      <div class="card-header py-3"><i class="bi bi-tags me-2 ink-navy"></i>Predicted offence mix</div>
       <div class="card-body">
-        <div class="chart-container" style="height:250px;"><canvas id="categoryChart"></canvas></div>
+        <div class="chart-container chart-h-250"><canvas id="categoryChart"></canvas></div>
       </div>
     </div>
   </div>
   <div class="col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-fire me-2" style="color:#1B3A6B;"></i>Hotspot risk levels</div>
+      <div class="card-header py-3"><i class="bi bi-fire me-2 ink-navy"></i>Hotspot risk levels</div>
       <div class="card-body d-flex align-items-center">
-        <div class="chart-container w-100" style="height:250px;"><canvas id="hotspotChart"></canvas></div>
+        <div class="chart-container w-100 chart-h-250"><canvas id="hotspotChart"></canvas></div>
       </div>
     </div>
   </div>
   <div class="col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-clock-history me-2" style="color:#1B3A6B;"></i>Patrol plans by day</div>
+      <div class="card-header py-3"><i class="bi bi-clock-history me-2 ink-navy"></i>Patrol plans by day</div>
       <div class="card-body">
-        <div class="chart-container" style="height:250px;"><canvas id="dayChart"></canvas></div>
+        <div class="chart-container chart-h-250"><canvas id="dayChart"></canvas></div>
       </div>
     </div>
   </div>
@@ -165,7 +124,7 @@
   <div class="col-lg-7">
     <div class="card h-100">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-geo-alt me-2" style="color:#1B3A6B;"></i>Priority hotspots</span>
+        <span><i class="bi bi-geo-alt me-2 ink-navy"></i>Priority hotspots</span>
         <a href="{% url 'crimes:crime_map' %}" class="btn btn-sm btn-outline-primary">Open map</a>
       </div>
       <div class="card-body p-0">
@@ -179,15 +138,15 @@
               <tr>
                 <td class="ps-3">
                   <div class="fw-semibold">{{ hotspot.district.name|default:hotspot.region.name }}</div>
-                  <div class="text-muted" style="font-size:.72rem;">{{ hotspot.region.name }}</div>
+                  <div class="text-muted fs-72">{{ hotspot.region.name }}</div>
                 </td>
                 <td>{{ hotspot.predicted_category.name|default:"—" }}</td>
                 <td>
                   <span class="risk-chip risk-{{ hotspot.risk_level }}">{{ hotspot.get_risk_level_display }}</span>
-                  <span class="text-muted ms-1" style="font-size:.72rem;">{{ hotspot.risk_score }}</span>
+                  <span class="text-muted ms-1 fs-72">{{ hotspot.risk_score }}</span>
                 </td>
-                <td style="font-size:.8rem;">{{ hotspot.patrol_window|default:"—" }}</td>
-                <td style="font-size:.8rem;">{{ hotspot.predicted_count|floatformat:1 }} cases</td>
+                <td class="fs-80">{{ hotspot.patrol_window|default:"—" }}</td>
+                <td class="fs-80">{{ hotspot.predicted_count|floatformat:1 }} cases</td>
               </tr>
               {% empty %}
               <tr><td colspan="5" class="text-center text-muted py-4">No hotspots have been generated.</td></tr>
@@ -203,7 +162,7 @@
   <div class="col-lg-5">
     <div class="card h-100">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-bell me-2" style="color:#1B3A6B;"></i>Alert queue</span>
+        <span><i class="bi bi-bell me-2 ink-navy"></i>Alert queue</span>
         <a href="{% url 'intelligence:alerts' %}" class="btn btn-sm btn-outline-primary">All alerts</a>
       </div>
       <div class="card-body">
@@ -214,14 +173,14 @@
           </span>
           <div class="flex-grow-1">
             <div style="font-size:.84rem;color:#1e293b;">{{ alert.message }}</div>
-            <div class="text-muted mt-1" style="font-size:.7rem;">
+            <div class="text-muted mt-1 fs-70">
               Score {{ alert.priority_score }} · {{ alert.get_recipient_role_display|default:"Duty desk" }}
             </div>
           </div>
         </div>
         {% empty %}
         <div class="text-center text-muted py-4">
-          <i class="bi bi-check2-circle d-block mb-2" style="font-size:1.8rem;color:#cbd5e1;"></i>
+          <i class="bi bi-check2-circle d-block mb-2 empty-icon-lg"></i>
           No alerts waiting.
         </div>
         {% endfor %}
@@ -235,7 +194,7 @@
   <div class="col-lg-7">
     <div class="card h-100">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-exclamation-triangle me-2" style="color:#1B3A6B;"></i>Recent high-priority assessments</span>
+        <span><i class="bi bi-exclamation-triangle me-2 ink-navy"></i>Recent high-priority assessments</span>
         <a href="{% url 'intelligence:case_list' %}" class="btn btn-sm btn-outline-primary">Case list</a>
       </div>
       <div class="card-body p-0">
@@ -255,7 +214,7 @@
                     <div class="progress flex-grow-1" style="height:5px;min-width:60px;">
                       <div class="progress-bar" style="width:{{ prediction.percent }}%;background:#1B3A6B;"></div>
                     </div>
-                    <span style="font-size:.72rem;">{{ prediction.percent }}%</span>
+                    <span class="fs-72">{{ prediction.percent }}%</span>
                   </div>
                 </td>
                 <td>{{ case.district.name }}</td>
@@ -273,13 +232,13 @@
   <!-- Model status -->
   <div class="col-lg-5">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-cpu me-2" style="color:#1B3A6B;"></i>Models in service</div>
+      <div class="card-header py-3"><i class="bi bi-cpu me-2 ink-navy"></i>Models in service</div>
       <div class="card-body">
         {% for row in model_rows %}
         <div class="d-flex justify-content-between align-items-start pb-2 mb-2 border-bottom">
           <div>
-            <div class="fw-semibold" style="font-size:.86rem;">{{ row.label|default:row.name }}</div>
-            <div class="text-muted" style="font-size:.7rem;">
+            <div class="fw-semibold fs-86">{{ row.label|default:row.name }}</div>
+            <div class="text-muted fs-70">
               v{{ row.version }}{% if row.trained_at %} · {{ row.trained_at|date:"d M Y H:i" }}{% endif %}
             </div>
           </div>
@@ -296,7 +255,7 @@
         {% empty %}
         <p class="text-muted mb-0">No models are active.</p>
         {% endfor %}
-        <div class="mt-2 text-muted" style="font-size:.72rem;">
+        <div class="mt-2 text-muted fs-72">
           Models are retrained whenever the analysis is refreshed with new case records.
         </div>
       </div>
@@ -307,7 +266,7 @@
 <!-- Patrol plan strip -->
 <div class="card">
   <div class="card-header py-3 d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-calendar-week me-2" style="color:#1B3A6B;"></i>Next patrol windows</span>
+    <span><i class="bi bi-calendar-week me-2 ink-navy"></i>Next patrol windows</span>
     <a href="{% url 'intelligence:patrol' %}" class="btn btn-sm btn-outline-primary">Patrol planner</a>
   </div>
   <div class="card-body">
@@ -321,14 +280,14 @@
               {{ plan.get_priority_display }}
             </span>
           </div>
-          <div class="text-muted" style="font-size:.76rem;">
+          <div class="text-muted fs-76">
             {{ plan.day_label }} · {{ plan.hour_start|stringformat:"02d" }}:00–{{ plan.hour_end|stringformat:"02d" }}:59
           </div>
-          <div class="mt-2" style="font-size:.8rem;">
-            <i class="bi bi-bullseye me-1" style="color:#D4A017;"></i>
+          <div class="mt-2 fs-80">
+            <i class="bi bi-bullseye me-1 text-gold"></i>
             {{ plan.expected_category.name|default:"General patrol" }}
           </div>
-          <div class="text-muted mt-1" style="font-size:.72rem;">{{ plan.rationale }}</div>
+          <div class="text-muted mt-1 fs-72">{{ plan.rationale }}</div>
         </div>
       </div>
       {% empty %}

@@ -168,9 +168,21 @@ def regional_stats(request):
 def district_stats(request):
     user = request.user
     region_id = request.GET.get('region')
+    category_id = request.GET.get('category')
     current_year = timezone.now().year
 
     base_qs = _scoped_qs(user)
+
+    selected_category = None
+    if category_id:
+        try:
+            selected_category = CrimeCategory.objects.filter(pk=int(category_id)).first()
+        except (TypeError, ValueError):
+            selected_category = None
+        if selected_category is not None:
+            base_qs = base_qs.filter(category=selected_category)
+        else:
+            category_id = ''
 
     # Scope districts based on role
     if user.is_regional:
@@ -203,6 +215,10 @@ def district_stats(request):
     return render(request, 'analytics/district_stats.html', {
         'district_list': district_list,
         'regions': Region.objects.all() if (user.is_super_admin or user.is_national) else Region.objects.none(),
+        'categories': CrimeCategory.objects.filter(is_active=True).order_by('name'),
+        'selected_region': region_id or '',
+        'selected_category': category_id or '',
+        'selected_category_name': selected_category.name if selected_category else '',
         'current_year': current_year,
     })
 

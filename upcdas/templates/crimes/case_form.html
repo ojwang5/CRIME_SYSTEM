@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
 
-{% block title %}{% if object %}Edit Case{% else %}New Crime Case{% endif %} – UPCDAS{% endblock %}
+{% block title %}{% if object %}Edit Case{% else %}New Crime Case{% endif %} – CDCAS{% endblock %}
 {% block page_title %}{% if object %}Edit: {{ object.case_number }}{% else %}Record New Crime Case{% endif %}{% endblock %}
 
 {% block content %}
@@ -27,8 +27,10 @@
     </div>
     {% else %}
     <div class="alert alert-info d-flex align-items-center gap-2 mb-4"
-         style="background:#eff6ff;border-left:4px solid #1B3A6B;border-radius:.75rem;">
-      <i class="bi bi-info-circle-fill" style="color:#1B3A6B;"></i>
+         style="background:#eff6ff;
+         border-left:4px solid #1B3A6B;
+         border-radius:.75rem;">
+      <i class="bi bi-info-circle-fill ink-navy"></i>
       <span>Fill in all available details accurately. The system auto-assigns the case number.</span>
     </div>
     {% endif %}
@@ -36,7 +38,7 @@
     <div class="card">
       <div class="card-header py-3" style="background:#1B3A6B; color:#fff;">
         <i class="bi bi-shield-fill-exclamation me-2"></i>
-        Crime Case Entry Form — Uganda Police Force UPCDAS
+        Crime Case Entry Form — Uganda Police Force CDCAS
       </div>
       <div class="card-body p-4">
         <form method="post" enctype="multipart/form-data" novalidate>

@@ -2,164 +2,9 @@
 Floating inquiry assistant. It answers from the records the signed-in officer is
 allowed to see. The endpoint is /intelligence/assistant/ and is CSRF protected.
 {% endcomment %}
-<style>
-  .assistant-fab {
-    position: fixed;
-    right: 1.15rem;
-    bottom: 1.15rem;
-    z-index: 2060;
-    width: 58px;
-    height: 58px;
-    border: none;
-    border-radius: 50%;
-    background: linear-gradient(145deg, #1B3A6B, #0d2444);
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(13, 36, 68, .35), 0 0 0 4px rgba(212, 160, 23, .22);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.45rem;
-    cursor: pointer;
-    transition: transform .15s, box-shadow .15s;
-  }
-  .assistant-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(13, 36, 68, .42), 0 0 0 5px rgba(212, 160, 23, .3); }
-  .assistant-fab::after {
-    content: '';
-    position: absolute;
-    width: 11px; height: 11px; border-radius: 50%;
-    background: #22c55e; border: 2px solid #fff;
-    right: 2px; top: 2px;
-  }
-  .assistant-fab .assistant-fab-close { display: none; }
-  .assistant-fab.is-open .assistant-fab-open { display: none; }
-  .assistant-fab.is-open .assistant-fab-close { display: inline; }
-
-  .assistant-panel {
-    position: fixed;
-    right: 1.15rem;
-    bottom: 5.15rem;
-    z-index: 2059;
-    width: min(400px, calc(100vw - 2rem));
-    max-height: min(640px, calc(100vh - 7rem));
-    background: #fff;
-    border-radius: 1rem;
-    box-shadow: 0 18px 50px rgba(13, 36, 68, .28);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    transform: translateY(12px) scale(.98);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .18s ease, transform .18s ease;
-  }
-  .assistant-panel.is-open { opacity: 1; transform: none; pointer-events: auto; }
-
-  .assistant-head {
-    background: linear-gradient(135deg, #1B3A6B, #0d2444);
-    color: #fff;
-    padding: .85rem 1rem;
-    display: flex;
-    align-items: center;
-    gap: .65rem;
-  }
-  .assistant-head-avatar {
-    width: 36px; height: 36px; border-radius: 50%;
-    background: rgba(212, 160, 23, .22);
-    border: 1.5px solid rgba(212, 160, 23, .6);
-    color: #D4A017;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.05rem; flex-shrink: 0;
-  }
-  .assistant-head-title { font-size: .88rem; font-weight: 800; line-height: 1.2; }
-  .assistant-head-sub { font-size: .68rem; color: rgba(255,255,255,.65); }
-  .assistant-head-close {
-    margin-left: auto; border: none; background: rgba(255,255,255,.12);
-    color: #fff; width: 30px; height: 30px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
-  }
-  .assistant-head-close:hover { background: rgba(255,255,255,.24); }
-
-  .assistant-messages {
-    padding: .9rem .9rem .4rem;
-    overflow-y: auto;
-    flex: 1 1 auto;
-    background: #f8fafc;
-    min-height: 190px;
-  }
-  .assistant-msg { display: flex; margin-bottom: .7rem; }
-  .assistant-msg.user { justify-content: flex-end; }
-  .assistant-bubble {
-    max-width: 88%;
-    padding: .55rem .75rem;
-    border-radius: .85rem;
-    font-size: .8rem;
-    line-height: 1.5;
-    white-space: pre-wrap;
-    word-break: break-word;
-    box-shadow: 0 1px 3px rgba(0,0,0,.06);
-  }
-  .assistant-msg.bot .assistant-bubble {
-    background: #fff; color: #1e293b; border-bottom-left-radius: .2rem;
-    border: 1px solid #e2e8f0;
-  }
-  .assistant-msg.user .assistant-bubble {
-    background: #1B3A6B; color: #fff; border-bottom-right-radius: .2rem;
-  }
-  .assistant-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin: .35rem 0 .75rem; }
-  .assistant-action {
-    font-size: .72rem; font-weight: 700; text-decoration: none;
-    color: #1B3A6B; background: #fff; border: 1px solid #cbd5e1;
-    border-radius: 999px; padding: .18rem .6rem;
-  }
-  .assistant-action:hover { background: #1B3A6B; color: #fff; border-color: #1B3A6B; }
-
-  .assistant-typing { display: none; gap: .22rem; padding: .55rem .75rem; width: fit-content; }
-  .assistant-typing.is-on { display: flex; }
-  .assistant-typing span {
-    width: 6px; height: 6px; border-radius: 50%; background: #94a3b8;
-    animation: assistant-bounce 1.2s infinite;
-  }
-  .assistant-typing span:nth-child(2) { animation-delay: .15s; }
-  .assistant-typing span:nth-child(3) { animation-delay: .3s; }
-  @keyframes assistant-bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
-
-  .assistant-suggestions {
-    display: flex; flex-wrap: wrap; gap: .3rem;
-    padding: .35rem .9rem .55rem;
-    background: #f8fafc;
-  }
-  .assistant-chip {
-    border: 1px solid #cbd5e1; background: #fff; color: #1B3A6B;
-    border-radius: 999px; padding: .22rem .6rem; font-size: .69rem;
-    cursor: pointer; white-space: nowrap;
-  }
-  .assistant-chip:hover { border-color: #D4A017; background: #fffbeb; }
-
-  .assistant-form { display: flex; gap: .4rem; padding: .6rem .75rem; border-top: 1px solid #e2e8f0; background: #fff; }
-  .assistant-form input {
-    flex: 1 1 auto; border: 1px solid #cbd5e1; border-radius: 999px;
-    padding: .45rem .8rem; font-size: .8rem; outline: none;
-  }
-  .assistant-form input:focus { border-color: #1B3A6B; box-shadow: 0 0 0 3px rgba(27,58,107,.12); }
-  .assistant-send {
-    border: none; border-radius: 50%; width: 38px; height: 38px;
-    background: #1B3A6B; color: #fff; flex-shrink: 0; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .assistant-send:hover { background: #0d2444; }
-  .assistant-send:disabled { opacity: .5; cursor: not-allowed; }
-  .assistant-footnote {
-    font-size: .62rem; color: #94a3b8; text-align: center;
-    padding: 0 .75rem .5rem; background: #fff;
-  }
-  @media (max-width: 575.98px) {
-    .assistant-panel { right: .5rem; bottom: 4.8rem; width: calc(100vw - 1rem); max-height: calc(100vh - 6rem); }
-    .assistant-fab { right: .9rem; bottom: .9rem; width: 54px; height: 54px; }
-  }
-</style>
 
 <button type="button" class="assistant-fab" id="assistantToggle"
-        aria-label="Open the UPCDAS assistant" aria-expanded="false" aria-controls="assistantPanel">
+        aria-label="Open the CDCAS assistant" aria-expanded="false" aria-controls="assistantPanel">
   <i class="bi bi-chat-dots-fill assistant-fab-open"></i>
   <i class="bi bi-x-lg assistant-fab-close"></i>
 </button>
@@ -169,7 +14,7 @@ allowed to see. The endpoint is /intelligence/assistant/ and is CSRF protected.
   <header class="assistant-head">
     <div class="assistant-head-avatar"><i class="bi bi-stars"></i></div>
     <div>
-      <div class="assistant-head-title" id="assistantTitle">UPCDAS Assistant</div>
+      <div class="assistant-head-title" id="assistantTitle">CDCAS Assistant</div>
       <div class="assistant-head-sub">Answers from the records you can access</div>
     </div>
     <button type="button" class="assistant-head-close" id="assistantClose" aria-label="Close assistant">
@@ -194,7 +39,7 @@ allowed to see. The endpoint is /intelligence/assistant/ and is CSRF protected.
 
   <form class="assistant-form" id="assistantForm" autocomplete="off">
     {% csrf_token %}
-    <label class="visually-hidden" for="assistantInput">Ask the UPCDAS assistant</label>
+    <label class="visually-hidden" for="assistantInput">Ask the CDCAS assistant</label>
     <input id="assistantInput" name="message" type="text" maxlength="600"
            placeholder="Ask about cases, hotspots, patrols…" aria-label="Your question">
     <button type="submit" class="assistant-send" id="assistantSend" aria-label="Send question">
@@ -312,7 +157,7 @@ allowed to see. The endpoint is /intelligence/assistant/ and is CSRF protected.
     panel.classList.add('is-open');
     toggle.classList.add('is-open');
     toggle.setAttribute('aria-expanded', 'true');
-    toggle.setAttribute('aria-label', 'Close the UPCDAS assistant');
+    toggle.setAttribute('aria-label', 'Close the CDCAS assistant');
     setTimeout(function () { input.focus(); scrollToBottom(); }, 120);
   }
 
@@ -320,7 +165,7 @@ allowed to see. The endpoint is /intelligence/assistant/ and is CSRF protected.
     panel.classList.remove('is-open');
     toggle.classList.remove('is-open');
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Open the UPCDAS assistant');
+    toggle.setAttribute('aria-label', 'Open the CDCAS assistant');
   }
 
   function togglePanel() {

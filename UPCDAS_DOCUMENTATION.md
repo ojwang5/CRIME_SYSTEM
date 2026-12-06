@@ -1,4 +1,4 @@
-# UPCDAS — Uganda Police Crime Data Collection and Analytics System
+# CDCAS — Crime Data Collection & Analytic System
 ## Technical Documentation
 
 > **Version:** 1.0 &nbsp;|&nbsp; **Framework:** Django 5.2 &nbsp;|&nbsp; **Organisation:** Uganda Police Force — Criminal Investigations Directorate (CID)
@@ -33,7 +33,7 @@
 
 ## 1. System Overview
 
-**UPCDAS** (Uganda Police Crime Data Collection and Analytics System) is a secure, role-based web application built for the Uganda Police Force. It enables officers at every administrative level — from station registrars to national officers — to:
+**CDCAS** (Crime Data Collection & Analytic System) is a secure, role-based web application built for the Uganda Police Force. It enables officers at every administrative level — from station registrars to national officers — to:
 
 - **Record** crime cases with full victim, suspect, evidence, and geolocation details
 - **Analyse** crime trends through interactive charts and stat dashboards
@@ -413,7 +413,7 @@ Files attached to a crime case.
 
 ## 7. User Roles & Access Control
 
-UPCDAS enforces hierarchical, geography-scoped access. A user can only view and create records within their assigned jurisdiction.
+CDCAS enforces hierarchical, geography-scoped access. A user can only view and create records within their assigned jurisdiction.
 
 | Role | Code | Scope | Capabilities |
 |---|---|---|---|
@@ -942,5 +942,5 @@ callback updates delivery status only after verifying the provider's
 
 ---
 
-*Documentation generated: July 2026 — UPCDAS v1.0*  
+*Documentation generated: July 2026 — CDCAS v1.0*  
 *Uganda Police Force — Criminal Investigations Directorate*

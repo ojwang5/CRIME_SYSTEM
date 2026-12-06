@@ -7,306 +7,8 @@
   <title>{% block title %}Uganda Police Crime Analytics{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <style>
-    :root {
-      --upf-navy:  #1B3A6B;
-      --upf-dark:  #0d2444;
-      --upf-gold:  #D4A017;
-      --upf-red:   #C0392B;
-      --upf-light: #EEF2FF;
-      --sidebar-w: 255px;
-      --sidebar-cw: 66px;
-    }
-    body { background: #f4f6fb; font-family: 'Segoe UI', system-ui, sans-serif; }
-
-    /* ══ SIDEBAR ════════════════════════════════════════════════ */
-    .sidebar {
-      width: var(--sidebar-w);
-      height: 100vh;
-      background: #1a3562;
-      position: fixed; top: 0; left: 0; z-index: 1000;
-      overflow-y: scroll;
-      overflow-x: hidden;
-      transition: width .25s ease;
-      display: flex; flex-direction: column;
-      padding-top: 60px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(212,160,23,.8) rgba(255,255,255,.06);
-    }
-    .sidebar::-webkit-scrollbar { width: 5px; }
-    .sidebar::-webkit-scrollbar-track { background: rgba(255,255,255,.05); }
-    .sidebar::-webkit-scrollbar-thumb { background: rgba(212,160,23,.8); border-radius: 4px; }
-    .sidebar::-webkit-scrollbar-thumb:hover { background: #D4A017; }
-    .sidebar.collapsed { width: var(--sidebar-cw); }
-
-    /* Collapse toggle */
-    .sidebar-top-toggle {
-      display: flex; align-items: center; justify-content: flex-end;
-      padding: .45rem .6rem .35rem;
-      border-bottom: 1px solid rgba(255,255,255,.08);
-      flex-shrink: 0;
-    }
-    .sb-toggle-btn {
-      width: 28px; height: 28px; border-radius: .3rem;
-      background: rgba(255,255,255,.07); border: none;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; font-size: .78rem; color: rgba(255,255,255,.6);
-      transition: background .15s, color .15s;
-    }
-    .sb-toggle-btn:hover { background: var(--upf-gold); color: #0d2444; }
-    .sidebar.collapsed .sb-toggle-btn { justify-content: center; }
-
-    /* Nav group: wraps a set of related links */
-    .nav-group { padding: .5rem 0 .25rem; }
-    .nav-group + .nav-group {
-      border-top: 1px solid rgba(255,255,255,.09);
-      padding-top: .55rem;
-    }
-
-    /* Nav links */
-    .sidebar .nav-link {
-      color: rgba(255,255,255,.72);
-      padding: .62rem 1rem .62rem 1.1rem;
-      border-radius: .45rem;
-      margin: .05rem .5rem;
-      display: flex; align-items: center; gap: .75rem;
-      font-size: .88rem; font-weight: 500;
-      transition: background .15s, color .15s;
-      white-space: nowrap; overflow: hidden;
-      line-height: 1.3;
-    }
-    .sidebar .nav-link:hover {
-      background: rgba(255,255,255,.10);
-      color: #fff;
-    }
-    .sidebar .nav-link.active {
-      background: var(--upf-gold);
-      color: #0d2444;
-      font-weight: 700;
-      box-shadow: 0 2px 8px rgba(212,160,23,.35);
-    }
-    .sidebar .nav-link i {
-      font-size: 1.1rem;
-      width: 20px; text-align: center; flex-shrink: 0;
-    }
-    .sidebar .nav-link.active i { color: #0d2444; }
-
-    .nav-label { transition: opacity .15s, width .15s; }
-    .sidebar.collapsed .nav-label { opacity: 0; width: 0; overflow: hidden; }
-    .sidebar.collapsed .nav-link {
-      justify-content: center; padding: .6rem;
-      margin: .05rem .35rem; gap: 0;
-    }
-
-    /* Bottom user strip */
-    .sidebar-footer {
-      margin-top: auto; padding: .7rem .6rem .6rem;
-      border-top: 1px solid rgba(255,255,255,.09); flex-shrink: 0;
-    }
-    .sidebar-user-card {
-      display: flex; align-items: center; gap: .65rem;
-      padding: .6rem .75rem; border-radius: .5rem;
-      background: rgba(0,0,0,.22);
-      overflow: hidden; white-space: nowrap; margin-bottom: .25rem;
-    }
-    .sb-user-avatar {
-      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-      background: rgba(212,160,23,.22);
-      border: 1.5px solid rgba(212,160,23,.5);
-      display: flex; align-items: center; justify-content: center;
-      font-size: .72rem; font-weight: 800; color: var(--upf-gold);
-    }
-    .sidebar-user-name { color: #fff; font-size: .82rem; font-weight: 700; line-height: 1.3; }
-    .sidebar-user-role { color: var(--upf-gold); font-size: .66rem; font-weight: 500; }
-    .sidebar.collapsed .sidebar-user-card { display: none; }
-    .sb-signout {
-      color: rgba(255,110,110,.85) !important;
-      font-size: .84rem !important;
-    }
-    .sb-signout:hover { background: rgba(192,57,43,.15) !important; color: #ff8080 !important; }
-
-    /* ══ MAIN CONTENT ═══════════════════════════════════════════ */
-    .main-content { margin-left: var(--sidebar-w); min-height: 100vh; transition: margin-left .25s ease; padding-top: 60px; /* space for fixed topbar */ }
-    .main-content.sidebar-collapsed { margin-left: var(--sidebar-cw); }
-
-    /* ══ TOPBAR ═════════════════════════════════════════════════ */
-    .topbar {
-      background: var(--upf-navy);
-      border-bottom: 3px solid var(--upf-gold);
-      padding: 0 1.5rem;
-      display: flex; align-items: center; justify-content: space-between;
-      position: fixed; top: 0; left: 0; right: 0; z-index: 1001; min-height: 60px;
-      box-shadow: 0 2px 14px rgba(0,0,0,.28);
-    }
-
-    /* Left: org identity – no extra left gap */
-    .topbar-brand { display: flex; align-items: center; gap: .8rem; padding-left: 0; }
-    .topbar-crest {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 2px solid var(--upf-gold);
-      object-fit: cover; flex-shrink: 0;
-    }
-    .topbar-org-name {
-      color: #fff; font-size: .82rem; font-weight: 800;
-      text-transform: uppercase; letter-spacing: .1em; line-height: 1.2;
-    }
-    .topbar-sys-name {
-      color: rgba(255,255,255,.68); font-size: .6rem;
-      text-transform: uppercase; letter-spacing: .09em; font-weight: 500;
-    }
-    .topbar-motto {
-      color: var(--upf-gold); font-size: .6rem;
-      font-style: italic; letter-spacing: .07em; font-weight: 600;
-    }
-
-    /* Right: user info */
-    .topbar-right { display: flex; align-items: center; gap: .85rem; }
-    .topbar-bell {
-      color: rgba(255,255,255,.65); font-size: 1.15rem;
-      cursor: pointer; transition: color .15s;
-    }
-    .topbar-bell:hover { color: var(--upf-gold); }
-    .topbar-user-name { color: #fff; font-size: .82rem; font-weight: 700; line-height: 1.2; text-align: right; }
-    .topbar-user-role { color: rgba(255,255,255,.55); font-size: .67rem; text-align: right; }
-    .topbar-signout {
-      padding: .3rem .9rem;
-      border: 1.5px solid rgba(255,255,255,.4); border-radius: 5px;
-      background: transparent; color: rgba(255,255,255,.85);
-      font-size: .75rem; font-weight: 600; text-decoration: none;
-      cursor: pointer; white-space: nowrap; transition: all .15s;
-    }
-    .topbar-signout:hover { border-color: var(--upf-gold); color: var(--upf-gold); }
-
-    /* Dropdown user button */
-    .topbar-user-btn {
-      background: none; border: none; cursor: pointer; padding: 0;
-      display: flex; align-items: center; gap: .5rem;
-    }
-    .user-initials {
-      width: 32px; height: 32px; border-radius: 50%;
-      background: rgba(212,160,23,.2); color: var(--upf-gold);
-      border: 1.5px solid rgba(212,160,23,.45);
-      display: flex; align-items: center; justify-content: center;
-      font-size: .74rem; font-weight: 800; flex-shrink: 0;
-    }
-
-    /* ══ PAGE BODY ══════════════════════════════════════════════ */
-    .page-body { padding: 1.4rem; }
-
-    /* ══ MODERN STAT CARDS ══════════════════════════════════════ */
-    .stat-card-modern {
-      border-radius: 1rem; overflow: hidden; position: relative;
-      padding: 1.25rem 1.4rem 0;
-      box-shadow: 0 4px 24px rgba(0,0,0,.13);
-      transition: transform .2s, box-shadow .2s;
-      min-height: 110px;
-    }
-    .stat-card-modern:hover { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(0,0,0,.18); }
-    .stat-card-body { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; position: relative; z-index: 2; }
-    .stat-card-text { flex: 1; }
-    .stat-label { font-size: .7rem; color: rgba(255,255,255,.75); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; margin-bottom: .35rem; }
-    .stat-value { font-size: 2rem; font-weight: 800; color: #fff; line-height: 1.1; }
-    .stat-card-icon {
-      width: 50px; height: 50px; border-radius: 50%;
-      background: rgba(255,255,255,.18); backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.4rem; color: #fff; flex-shrink: 0;
-      border: 1.5px solid rgba(255,255,255,.25);
-    }
-    .stat-card-watermark {
-      position: absolute; right: -10px; bottom: 0; font-size: 5rem;
-      color: rgba(255,255,255,.1); line-height: 1; z-index: 1;
-      pointer-events: none;
-    }
-    .stat-card-bar {
-      height: 3px; background: rgba(255,255,255,.22); margin-top: 1rem;
-    }
-    /* Legacy stat-card fallback */
-    .stat-card { border: none; border-radius: .75rem; overflow: hidden; }
-    .stat-card .card-body { padding: 1.2rem 1.4rem; }
-    .stat-card .stat-icon { width: 50px; height: 50px; border-radius: .6rem; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
-    /* ══ UTILITY CARDS / TABLES ═════════════════════════════════ */
-    .card { border: none; border-radius: .75rem; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
-    .card-header { border-bottom: 1px solid #e2e8f0; background: #fff; font-weight: 700; border-radius: .75rem .75rem 0 0 !important; }
-    .table th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #475569; border-bottom: 2px solid #e2e8f0; }
-    .badge { font-weight: 600; font-size: .72rem; }
-    .btn-upf { background: var(--upf-navy); color: #fff; }
-    .btn-upf:hover { background: #0d2444; color: #fff; }
-.chart-container { position: relative; }
-    .chart-export-btn { font-size: .7rem; padding: .2rem .5rem; }
-
-    /* ══ MOBILE SIDEBAR DRAWER ═══════════════════════════════ */
-    .sidebar-backdrop {
-      display: none;
-      position: fixed; inset: 0; z-index: 1999;
-      background: rgba(0,0,0,.55);
-      opacity: 0; transition: opacity .25s ease;
-    }
-    .sidebar-backdrop.show { opacity: 1; }
-
-    /* Mobile hamburger button */
-    .topbar-burger {
-      display: none;              /* hidden on desktop, shown via d-lg-none */
-      background: transparent; border: none; color: #fff;
-      font-size: 1.5rem; line-height: 1; padding: .25rem .5rem;
-      cursor: pointer; border-radius: .3rem;
-    }
-    .topbar-burger:hover { background: rgba(255,255,255,.12); }
-
-    /* Touch-friendly horizontally-scrollable tables */
-    .table-responsive { -webkit-overflow-scrolling: touch; }
-    .table-responsive::-webkit-scrollbar { height: 8px; }
-    .table-responsive::-webkit-scrollbar-thumb { background: rgba(27,58,107,.35); border-radius: 4px; }
-    .table-responsive .table { min-width: 640px; }
-
-    /* ══ RESPONSIVE / MOBILE BREAKPOINTS ═════════════════════ */
-    @media (max-width: 991.98px) {
-      body.mobile-menu-open { overflow: hidden; }
-      .sidebar {
-        width: var(--sidebar-w) !important;
-        transform: translateX(-110%);
-        transition: transform .28s ease;
-        box-shadow: 4px 0 24px rgba(0,0,0,.35);
-      }
-      body.mobile-menu-open .sidebar { transform: translateX(0); }
-      body.mobile-menu-open .sidebar-backdrop { display: block; }
-      /* Keep collapsed state visually consistent on mobile */
-      .sidebar.collapsed { width: var(--sidebar-w) !important; }
-      .sidebar.collapsed .nav-label { opacity: 1; width: auto; overflow: visible; }
-      .sidebar.collapsed .nav-link { justify-content: flex-start; padding: .62rem 1rem .62rem 1.1rem; gap: .75rem; margin: .05rem .5rem; }
-      .sidebar.collapsed .sidebar-user-card { display: flex; }
-      .main-content, .main-content.sidebar-collapsed { margin-left: 0; }
-      .topbar { padding: 0 .9rem; }
-      .topbar-burger { display: inline-flex; align-items: center; justify-content: center; }
-      .topbar-user-name { display: none; }
-      .topbar-signout { display: none; }
-      .page-body { padding: 1rem; }
-    }
-
-@media (max-width: 767.98px) {
-      .topbar-sys-name, .topbar-motto { display: none; }
-      .topbar-org-name { font-size: .72rem; }
-      .topbar-crest { width: 36px; height: 36px; }
-      .topbar-right { gap: .5rem; }
-      .horizontal-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      /* Let stat values breathe on small screens */
-      .stat-value { font-size: 1.6rem; }
-      .chart-container { min-height: 220px; }
-      .card-body.p-4 { padding: 1.1rem !important; }
-      .modal-dialog { margin: .5rem; }
-      /* Prevent fixed-width form controls from overflowing on small screens */
-      .form-control, .form-select { max-width: 100% !important; width: 100% !important; }
-      .d-flex.flex-wrap .form-control, .d-flex.flex-wrap .form-select { width: auto !important; max-width: 100% !important; }
-    }
-
-    @media (max-width: 575.98px) {
-      .page-body { padding: .75rem; }
-      .stat-card-modern { min-height: 96px; }
-      .stat-card-icon { width: 42px; height: 42px; font-size: 1.15rem; }
-      .topbar-user-btn .text-end { display: none !important; }
-    }
-  </style>
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
 {% if user.is_authenticated %}
@@ -490,22 +192,22 @@
       <div>
         <div class="topbar-org-name">Uganda Police Force</div>
         <div class="topbar-sys-name">Criminal Investigation Directorate</div>
-        <div class="topbar-motto">Crime Data Collection &amp; Analytics System</div>
+        <div class="topbar-motto">Crime Data Collection &amp; Analytic System</div>
       </div>
     </div>
 
     <!-- Right: bell + user info + sign-out dropdown -->
     <div class="topbar-right">
-      <i class="bi bi-chat-dots topbar-bell" title="Ask the UPCDAS assistant"
-         role="button" tabindex="0" aria-label="Open the UPCDAS assistant"
+      <i class="bi bi-chat-dots topbar-bell" title="Ask the CDCAS assistant"
+         role="button" tabindex="0" aria-label="Open the CDCAS assistant"
          onclick="window.upcdasAssistant && window.upcdasAssistant.open()"
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.upcdasAssistant && window.upcdasAssistant.open();}"></i>
 
       <!-- User dropdown -->
       <div class="dropdown">
-        <button class="topbar-user-btn dropdown-toggle border-0" type="button"
+        <button class="topbar-user-btn dropdown-toggle border-0 link-reset" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false"
-                style="background:none;color:inherit;">
+               >
           <div class="text-end d-none d-sm-block">
             <div class="topbar-user-name">{{ user.get_full_name|default:user.username }}</div>
             <div class="topbar-user-role">{{ user.get_role_display }}</div>
@@ -514,12 +216,12 @@
             {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
           </div>
         </button>
-        <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1"
-            style="min-width:200px;border-radius:.6rem;">
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1 user-menu"
+           >
           <li>
-            <div class="px-3 py-2 border-bottom" style="background:#f8fafc;border-radius:.6rem .6rem 0 0;">
-              <div style="font-size:.8rem;font-weight:700;color:#1e293b;">{{ user.get_full_name|default:user.username }}</div>
-              <div style="font-size:.7rem;color:#64748b;">{{ user.get_role_display }}</div>
+            <div class="px-3 py-2 border-bottom user-menu-head">
+              <div class="user-menu-name">{{ user.get_full_name|default:user.username }}</div>
+              <div class="meta-70">{{ user.get_role_display }}</div>
             </div>
           </li>
           <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'accounts:profile' %}">
@@ -631,7 +333,7 @@ window.exportChartPDF = function(chartId, title) {
   const doc = new jsPDF('l', 'mm', 'a4');
   doc.setFillColor(27, 58, 107); doc.rect(0, 0, 297, 18, 'F');
   doc.setTextColor(255,255,255); doc.setFontSize(10); doc.setFont('helvetica','bold');
-  doc.text('Uganda Police Force – UPCDAS', 14, 12);
+  doc.text('Uganda Police Force – CDCAS', 14, 12);
   doc.setTextColor(27,58,107); doc.setFontSize(14); doc.setFont('helvetica','bold');
   doc.text(title || chartId, 14, 30);
   doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(100,100,100);

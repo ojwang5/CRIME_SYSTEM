@@ -660,7 +660,7 @@ def _help_answer(user):
         actions.append({'label': 'Intelligence overview', 'url': reverse('intelligence:overview')})
 
     reply = (
-        'I am the UPCDAS assistant. I answer questions from the crime records you are '
+        'I am the CDCAS assistant. I answer questions from the crime records you are '
         f'allowed to see ({_scope_label(user)}).\n\n'
         'Try asking me:\n'
         '• How many cases are open?\n'

@@ -249,7 +249,7 @@ def run(command, options):
             f'--cases must be at least {len(catalogue)} to include every district.'
         )
 
-    command.stdout.write(command.style.MIGRATE_HEADING('=== UPCDAS Data Seeder ==='))
+    command.stdout.write(command.style.MIGRATE_HEADING('=== CDCAS Data Seeder ==='))
     if options.get('flush'):
         _clear_existing(command)
 

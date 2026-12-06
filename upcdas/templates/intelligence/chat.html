@@ -1,36 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}AI & Staff Chat – UPCDAS{% endblock %}
+{% block title %}AI & Staff Chat – CDCAS{% endblock %}
 {% block page_title %}AI & Staff Chat{% endblock %}
 
-{% block extra_head %}
-<style>
-  .chat-intro { color:#64748b; max-width:760px; }
-  .chat-tabs { border-bottom:1px solid #e2e8f0; }
-  .chat-tab { border:0; border-bottom:3px solid transparent; background:transparent; color:#64748b; padding:.75rem 1rem; font-weight:700; }
-  .chat-tab.active { color:#1B3A6B; border-bottom-color:#D4A017; }
-  .chat-panel[hidden] { display:none; }
-  .chat-log { height:min(58vh, 570px); min-height:300px; overflow-y:auto; padding:1rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:.75rem; }
-  .chat-bubble { max-width:min(86%, 720px); white-space:pre-wrap; overflow-wrap:anywhere; padding:.75rem .9rem; margin-bottom:.75rem; border-radius:.9rem; background:#fff; border:1px solid #e2e8f0; }
-  .chat-bubble.mine { margin-left:auto; background:#eaf1fb; border-color:#d5e2f4; }
-  .chat-meta { color:#64748b; font-size:.72rem; margin-bottom:.2rem; }
-  .chat-suggestions { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0; }
-  .staff-chat-layout { min-height:480px; }
-  .conversation-list { max-height:350px; overflow-y:auto; }
-  .conversation-item { width:100%; text-align:left; border:0; border-bottom:1px solid #e2e8f0; padding:.7rem; background:#fff; }
-  .conversation-item:hover, .conversation-item.active { background:#eff6ff; }
-  .conversation-preview { color:#64748b; font-size:.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .contact-picker { min-height:120px; }
-  @media (max-width:767.98px) {
-    .chat-log { height:52vh; min-height:260px; }
-    .staff-chat-layout { min-height:0; }
-  }
-</style>
-{% endblock %}
 
 {% block content %}
 <p class="chat-intro mb-3">
-  Ask the UPCDAS assistant about available crime records, hotspots, patrols, or system guidance.
+  Ask the CDCAS assistant about available crime records, hotspots, patrols, or system guidance.
   You can also message colleagues in your station, district, or region.
 </p>
 
@@ -49,7 +25,7 @@
     <section id="assistantPanel" class="chat-panel" role="tabpanel" aria-labelledby="assistantTab">
       <div id="assistantMessages" class="chat-log" role="log" aria-live="polite">
         <div class="chat-bubble">
-          <div class="chat-meta">UPCDAS Assistant</div>
+          <div class="chat-meta">CDCAS Assistant</div>
           Hello. Ask a question about records in your authorized area, or ask for help using the system.
         </div>
       </div>
@@ -248,7 +224,7 @@
     assistantSend.disabled = true;
     try {
       var result = await postJson(assistantUrl, { message: question });
-      addBubble(assistantLog, result.reply || 'I could not find a response.', 'UPCDAS Assistant', false);
+      addBubble(assistantLog, result.reply || 'I could not find a response.', 'CDCAS Assistant', false);
       showAssistantActions(result.actions);
       showSuggestions(result.suggestions);
     } catch (error) {

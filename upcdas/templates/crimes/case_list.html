@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Crime Cases – UPCDAS{% endblock %}
+{% block title %}Crime Cases – CDCAS{% endblock %}
 {% block page_title %}Crime Cases{% endblock %}
 
 {% block content %}
@@ -51,6 +51,7 @@
   <span class="text-muted small"><strong>{{ total_count }}</strong> cases found</span>
   <div class="d-flex gap-2 flex-wrap">
     <a href="{% url 'crimes:case_create' %}" class="btn btn-danger btn-sm"><i class="bi bi-plus-lg me-1"></i>New Case</a>
+    <a href="{% url 'crimes:case_bulk_upload' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-cloud-arrow-up me-1"></i>Bulk Upload</a>
     <a href="{% url 'reports:export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-csv me-1"></i>CSV</a>
     <a href="{% url 'reports:export_excel' %}?{{ request.GET.urlencode }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-excel me-1"></i>Excel</a>
     <a href="{% url 'reports:export_pdf' %}?{{ request.GET.urlencode }}" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-pdf me-1"></i>PDF</a>
@@ -71,8 +72,8 @@
         <tbody>
           {% for case in cases %}
           <tr>
-            <td><a href="{% url 'crimes:case_detail' case.pk %}" class="fw-semibold text-decoration-none" style="color:#1B3A6B;">{{ case.case_number }}</a></td>
-            <td><span class="badge" style="background:#1B3A6B;">{{ case.category.name }}</span></td>
+            <td><a href="{% url 'crimes:case_detail' case.pk %}" class="fw-semibold text-decoration-none ink-navy">{{ case.case_number }}</a></td>
+            <td><span class="badge bg-navy">{{ case.category.name }}</span></td>
             <td>{{ case.district.name }}</td>
             <td>{{ case.region.name }}</td>
             <td>{{ case.date_reported }}</td>

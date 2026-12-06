@@ -1,25 +1,35 @@
 {% extends 'base.html' %}
-{% block title %}District Statistics – UPCDAS{% endblock %}
+{% block title %}District Statistics – CDCAS{% endblock %}
 {% block page_title %}District Crime Statistics{% endblock %}
 {% block content %}
 
-{% if regions %}
-<div class="d-flex gap-2 mb-3 flex-wrap">
-  <form method="get" class="d-flex gap-2 flex-wrap">
-    <select name="region" class="form-select form-select-sm" style="width:220px;min-width:180px;max-width:100%;">
-      <option value="">All Regions</option>
-      {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
-    </select>
-    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
-  </form>
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="d-flex gap-2 flex-wrap align-items-center">
+      {% if regions %}
+      <select name="region" class="form-select form-select-sm filter-w-200b">
+        <option value="">All Regions</option>
+        {% for r in regions %}<option value="{{ r.pk }}" {% if selected_region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <select name="category" class="form-select form-select-sm" style="width:240px;min-width:190px;max-width:100%;">
+        <option value="">All Crimes</option>
+        {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a href="{% url 'analytics:district_stats' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+      {% if selected_category_name %}
+      <span class="ms-auto text-muted small">Showing: {{ selected_category_name }}</span>
+      {% endif %}
+    </form>
+  </div>
 </div>
-{% endif %}
 
 <div class="row g-3">
   <div class="col-12">
     <div class="card">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-building me-2" style="color:#1B3A6B;"></i>Top Districts by Cases ({{ current_year }})</span>
+        <span><i class="bi bi-building me-2 ink-navy"></i>Top Districts by Cases ({{ current_year }}){% if selected_category_name %} &middot; {{ selected_category_name }}{% endif %}</span>
         <div class="d-flex gap-1">
           <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('distChart','district_stats_{{ current_year }}')">
             <i class="bi bi-filetype-csv"></i> CSV
@@ -38,7 +48,7 @@
   <!-- Table -->
   <div class="col-12">
     <div class="card">
-      <div class="card-header py-3"><i class="bi bi-table me-2" style="color:#1B3A6B;"></i>District Case Summary</div>
+      <div class="card-header py-3"><i class="bi bi-table me-2 ink-navy"></i>District Case Summary</div>
       <div class="card-body p-0">
         <div class="table-responsive">
           <table class="table table-hover mb-0">

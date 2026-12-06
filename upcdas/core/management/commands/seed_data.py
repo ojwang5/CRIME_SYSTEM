@@ -165,7 +165,27 @@ OFFENCES_BY_CATEGORY = {
     'Wildlife Crime': [('Wildlife offence', 'Wildlife Act S.45')],
     'Child Abuse': [('Child abuse', 'Children Act S.7')],
     'Missing Persons': [('Missing person report', 'Police Standing Order')],
-    'Traffic Offence': [('Careless driving', 'Traffic and Road Safety Act S.42')],
+    'Traffic Offence': [
+        ('Speeding (exceeding posted speed limits)', 'TRSA S.40'),
+        ('Careless or reckless driving', 'TRSA S.42'),
+        ('Driving under the influence (DUI) of alcohol or drugs', 'TRSA S.44'),
+        ('Using a mobile phone while driving', 'TRSA S.41'),
+        ('Careless overtaking or failing to keep left', 'TRSA S.43'),
+        ('Disobeying traffic lights, road signs or police directions', 'TRSA S.45'),
+        ('Blocking zebra crossings, bicycle lanes or road junctions', 'TRSA S.46'),
+        ('Littering or causing pollution from a vehicle', 'NEA S.55'),
+        ('Driving without a valid driving permit', 'TRSA S.34'),
+        ('Riding without a valid rider permit', 'TRSA S.35'),
+        ('Not wearing a seatbelt', 'TRSA S.39'),
+        ('Riding without a crash helmet or not fastened properly', 'TRSA S.38'),
+        ('Carrying excess passengers', 'TRSA S.37'),
+        ('Using an unlicensed or uninsured vehicle', 'TRSA S.28 / MVA S.4'),
+        ('Driving a vehicle in a Dangerous Mechanical Condition (DMC)', 'TRSA S.30'),
+        ('Dangerous loading or overloading cargo', 'TRSA S.31'),
+        ('Tampering with or obscuring number plates', 'TRSA S.32'),
+        ('Lacking mandatory safety equipment (triangles/reflectors)', 'TRSA S.33'),
+        ('Violating commercial route charts', 'TRSA S.47'),
+    ],
     'Arson': [('Arson', 'Penal Code S.327')],
     'Fraud': [('Fraud', 'Penal Code S.305')],
     'Assault': [('Assault', 'Penal Code S.228')],
@@ -331,9 +351,17 @@ CATEGORY_PROFILES = {
     'Missing Persons': {'hours': [8, 9, 10, 16, 17, 18, 19], 'weapon': 'none',
                         'mo': ['person left home and did not return', 'child separated from parents at a market',
                                'traveller last seen at a bus terminal']},
-    'Traffic Offence': {'hours': [7, 8, 9, 17, 18, 19, 20], 'weapon': 'none',
-                        'mo': ['motorcycle knocked a pedestrian', 'vehicle overtook on a blind corner',
-                               'driver found without a valid licence']},
+    'Traffic Offence': {'hours': [6, 7, 8, 9, 12, 16, 17, 18, 19, 20, 21], 'weapon': 'none',
+                        'mo': ['motorcycle knocked a pedestrian at a crossing',
+                               'vehicle overtook on a blind corner and caused a collision',
+                               'driver found without a valid driving permit',
+                               'driver tested above the legal alcohol limit at a checkpoint',
+                               'rider was not wearing a crash helmet',
+                               'vehicle was overloaded with passengers and luggage',
+                               'number plate had been obscured to avoid cameras',
+                               'driver ran a red light at a busy junction',
+                               'vehicle was in a dangerous mechanical condition',
+                               'commercial vehicle used a route outside its chart']},
     'Arson': {'hours': [21, 22, 23, 0, 1, 2, 3], 'weapon': 'explosive',
               'mo': ['fire started at a shop at night', 'house set alight after a dispute',
                      'petrol poured on a kiosk']},
@@ -429,7 +457,7 @@ STATION_SUFFIXES = ['Central', 'Division A', 'Division B', 'North', 'South', 'Ea
 
 class Command(BaseCommand):
     help = (
-        'Seed UPCDAS with Uganda Police regions, districts, stations, offences '
+        'Seed CDCAS with Uganda Police regions, districts, stations, offences '
         'and a country-wide multi-year case dataset for demonstration and model training.'
     )
 

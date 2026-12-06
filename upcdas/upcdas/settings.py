@@ -72,19 +72,31 @@ if DATABASE_URL:
     import dj_database_url
     DATABASES = {'default': dj_database_url.parse(DATABASE_URL)}
 else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'upcdas.mysql_compat',
-            'NAME': config('MYSQL_DATABASE', default='upcdas_db'),
-            'USER': config('MYSQL_USER', default='root'),
-            'PASSWORD': config('MYSQL_PASSWORD', default=''),
-            'HOST': config('MYSQL_HOST', default='127.0.0.1'),
-            'PORT': config('MYSQL_PORT', default='3306'),
-            'OPTIONS': {
-                'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-            },
+    # Local development fallback: avoid crashing when MySQL/XAMPP is not running.
+    # Set MYSQL_DATABASE/MYSQL_* (or DATABASE_URL) to use MySQL.
+    sqlite_fallback = BASE_DIR / 'db.sqlite3'
+    use_sqlite_fallback = config('USE_SQLITE_FALLBACK', default='true', cast=bool)
+    if use_sqlite_fallback:
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': sqlite_fallback,
+            }
         }
-    }
+    else:
+        DATABASES = {
+            'default': {
+                'ENGINE': 'upcdas.mysql_compat',
+                'NAME': config('MYSQL_DATABASE', default='upcdas_db'),
+                'USER': config('MYSQL_USER', default='root'),
+                'PASSWORD': config('MYSQL_PASSWORD', default=''),
+                'HOST': config('MYSQL_HOST', default='127.0.0.1'),
+                'PORT': config('MYSQL_PORT', default='3306'),
+                'OPTIONS': {
+                    'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+                },
+            }
+        }
 
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'

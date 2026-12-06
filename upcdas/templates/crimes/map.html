@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Crime Map – UPCDAS{% endblock %}
+{% block title %}Crime Map – CDCAS{% endblock %}
 {% block page_title %}Crime Incident Map – Uganda{% endblock %}
 
 {% block extra_head %}
@@ -9,110 +9,6 @@
 <link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/leaflet/MarkerCluster.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/leaflet/MarkerCluster.Default.css' %}">
-<style>
-  #crimeMap {
-    height: calc(100vh - 245px);
-    min-height: 560px;
-    border-radius: .75rem;
-    box-shadow: 0 2px 12px rgba(0,0,0,.12);
-    background: #eef2f7;
-    z-index: 1;
-  }
-  #crimeMap:fullscreen { height: 100vh; border-radius: 0; }
-  @media (max-width: 991.98px) {
-    #crimeMap { height: calc(100vh - 215px); min-height: 460px; }
-  }
-  @media (max-width: 575.98px) {
-    #crimeMap { height: calc(100vh - 280px); min-height: 360px; }
-  }
-
-  .map-toolbar {
-    background: #fff;
-    border-radius: .75rem;
-    padding: .7rem .85rem;
-    box-shadow: 0 1px 6px rgba(0,0,0,.08);
-    margin-bottom: .65rem;
-  }
-  .map-row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
-  .map-row + .map-row { margin-top: .55rem; padding-top: .55rem; border-top: 1px solid #eef2f7; }
-
-  .layer-btn, .scope-btn {
-    border: 1.5px solid #e2e8f0;
-    border-radius: .4rem;
-    padding: .3rem .7rem;
-    font-size: .78rem;
-    cursor: pointer;
-    background: #fff;
-    transition: all .15s;
-    white-space: nowrap;
-  }
-  .layer-btn.active { background: #1B3A6B; color: #fff; border-color: #1B3A6B; }
-  .layer-btn:hover:not(.active), .scope-btn:hover:not(.active) { background: #f8fafc; border-color: #94a3b8; }
-  .scope-btn.active { background: #D4A017; color: #fff; border-color: #D4A017; }
-  .map-filter { min-width: 135px; width: auto; font-size: .8rem; }
-  .map-search { min-width: 190px; width: 220px; font-size: .8rem; }
-  .stat-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: .35rem;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 999px;
-    padding: .2rem .7rem;
-    font-size: .74rem;
-    white-space: nowrap;
-  }
-  .map-status { font-size: .74rem; color: #64748b; min-height: 1rem; }
-  .map-status strong { color: #1B3A6B; }
-  .map-offline-notice {
-    position: absolute;
-    left: 50%;
-    top: .6rem;
-    transform: translateX(-50%);
-    z-index: 800;
-    background: rgba(255, 251, 235, .96);
-    border: 1px solid #fcd34d;
-    color: #92400e;
-    border-radius: .5rem;
-    padding: .35rem .8rem;
-    font-size: .74rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,.15);
-    display: none;
-    max-width: calc(100% - 2rem);
-    text-align: center;
-  }
-  .map-wrap { position: relative; }
-
-  .legend {
-    background: rgba(255,255,255,.96);
-    padding: 9px 12px;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,.15);
-    font-size: .76rem;
-    line-height: 1.7;
-    color: #1e293b;
-    max-width: 210px;
-  }
-  .legend-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-
-  .leaflet-popup-content { font-size: .8rem; line-height: 1.5; }
-  .leaflet-popup-content .popup-title { font-size: .88rem; font-weight: 700; color: #1B3A6B; }
-  .leaflet-popup-content .popup-link {
-    display: inline-block; margin-top: .4rem; font-weight: 600; font-size: .76rem;
-    color: #1B3A6B; text-decoration: none;
-  }
-  .leaflet-popup-content .popup-link:hover { text-decoration: underline; }
-  .district-label {
-    background: rgba(27,58,107,.82); color: #fff; font-size: 10px; font-weight: 700;
-    border-radius: 9px; padding: 1px 6px; white-space: nowrap;
-    box-shadow: 0 1px 4px rgba(0,0,0,.3);
-  }
-  @media (max-width: 575.98px) {
-    .map-filter, .map-search { min-width: 0; width: 100% !important; }
-    .map-row > * { flex: 1 1 auto; }
-    .map-row .vr, .map-row .map-spacer { display: none; }
-  }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -156,8 +52,8 @@
     </div>
 
     <div class="ms-auto d-flex gap-2 flex-wrap">
-      <span class="stat-pill"><i class="bi bi-geo-fill" style="color:#1B3A6B;"></i><span id="caseCount">0</span> cases</span>
-      <span class="stat-pill"><i class="bi bi-building" style="color:#D4A017;"></i><span id="stationCount">0</span> stations</span>
+      <span class="stat-pill"><i class="bi bi-geo-fill ink-navy"></i><span id="caseCount">0</span> cases</span>
+      <span class="stat-pill"><i class="bi bi-building text-gold"></i><span id="stationCount">0</span> stations</span>
       <span class="stat-pill"><i class="bi bi-fire" style="color:#dc2626;"></i><span id="hotspotCount">0</span> hotspots</span>
       <span class="stat-pill"><i class="bi bi-clock-history" style="color:#7c3aed;"></i><span id="planCount">0</span> patrols</span>
     </div>
@@ -842,7 +738,7 @@
     var csv = headers.join(',') + '\n' + rows.join('\n');
     var link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    link.download = 'upcdas-crime-map-' + new Date().toISOString().slice(0, 10) + '.csv';
+    link.download = 'CDCAS-crime-map-' + new Date().toISOString().slice(0, 10) + '.csv';
     link.click();
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
   }
