@@ -5,6 +5,7 @@ from django.http import HttpResponse
 from django.db.models import Count
 from django.utils import timezone
 from crimes.models import CrimeCase, CrimeCategory
+from core.access import scope_cases, scope_districts, scope_regions
 from core.models import Region, District, PoliceStation, ActivityLog
 from core.services import log_activity
 import csv
@@ -13,6 +14,8 @@ import io
 
 def _apply_filters(request):
     qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station')
+    # Reports must never expose records outside the officer's area.
+    qs = scope_cases(qs, request.user)
     year = request.GET.get('year', timezone.now().year)
     month = request.GET.get('month', '')
     region_id = request.GET.get('region', '')
@@ -39,8 +42,10 @@ def _apply_filters(request):
 def report_index(request):
     current_year = timezone.now().year
     return render(request, 'reports/index.html', {
-        'regions': Region.objects.all(),
-        'districts': District.objects.select_related('region').all(),
+        'regions': scope_regions(Region.objects.all(), request.user),
+        'districts': scope_districts(
+            District.objects.select_related('region'), request.user,
+        ),
         'categories': CrimeCategory.objects.filter(is_active=True),
         'status_choices': CrimeCase.STATUS_CHOICES,
         'current_year': current_year,
@@ -394,7 +399,7 @@ def export_pdf(request):
 def monthly_summary(request):
     year = int(request.GET.get('year', timezone.now().year))
     region_id = request.GET.get('region')
-    qs = CrimeCase.objects.filter(year=year)
+    qs = scope_cases(CrimeCase.objects.filter(year=year), request.user)
     if region_id:
         qs = qs.filter(region_id=region_id)
 
@@ -417,7 +422,7 @@ def monthly_summary(request):
     return render(request, 'reports/monthly_summary.html', {
         'monthly': monthly,
         'year': year,
-        'regions': Region.objects.all(),
+        'regions': scope_regions(Region.objects.all(), request.user),
         'current_region': region_id,
         'years': range(2015, timezone.now().year + 1),
     })

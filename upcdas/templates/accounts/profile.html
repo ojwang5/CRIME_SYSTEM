@@ -36,7 +36,7 @@
           <a href="{% url 'accounts:password_change' %}" class="btn btn-warning btn-sm">
             <i class="bi bi-key me-1"></i> Change Password
           </a>
-          {% if user.is_super_admin or user.pk == profile_user.pk %}
+          {% if user.is_super_admin %}
           <a href="{% url 'accounts:user_edit' profile_user.pk %}" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-pencil me-1"></i> Edit Profile
           </a>

@@ -59,14 +59,33 @@ class CrimeCaseForm(forms.ModelForm):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         from ai_engine.models import MOTag
+        from core.access import scope_districts, scope_regions, scope_stations
+        from core.models import District, PoliceStation, Region
+
         self.fields['mo_tags'].queryset = MOTag.objects.filter(is_active=True).order_by('category', 'name')
         if self.instance.pk:
             self.fields['mo_tags'].initial = MOTag.objects.filter(case_mo__case=self.instance)
         if user:
-            if user.station:
-                self.fields['station'].initial = user.station
-                self.fields['district'].initial = user.district
-                self.fields['region'].initial = user.region
+            # Never offer locations outside the officer's area of responsibility.
+            self.fields['region'].queryset = scope_regions(
+                Region.objects.all(), user,
+            )
+            self.fields['district'].queryset = scope_districts(
+                District.objects.select_related('region'), user,
+            )
+            self.fields['station'].queryset = scope_stations(
+                PoliceStation.objects.select_related('district', 'region'), user,
+            )
+            if not self.instance.pk:
+                if user.station_id:
+                    self.fields['station'].initial = user.station
+                    self.fields['district'].initial = user.district
+                    self.fields['region'].initial = user.region
+                elif user.district_id:
+                    self.fields['district'].initial = user.district
+                    self.fields['region'].initial = user.district.region
+                elif user.region_id:
+                    self.fields['region'].initial = user.region
 
         self.helper = FormHelper()
         self.helper.layout = Layout(
@@ -101,6 +120,26 @@ class CrimeCaseForm(forms.ModelForm):
             HTML('<hr>'),
             Submit('submit', 'Save Crime Case', css_class='btn btn-danger btn-lg'),
         )
+
+    def clean(self):
+        cleaned = super().clean()
+        station = cleaned.get('station')
+        district = cleaned.get('district')
+        region = cleaned.get('region')
+
+        if station is not None:
+            if district is not None and district.pk != station.district_id:
+                self.add_error('district', 'The district must match the selected police station.')
+            if region is not None and region.pk != station.region_id:
+                self.add_error('region', 'The region must match the selected police station.')
+            # Keep the three location levels consistent even if the browser
+            # sent stale values.
+            cleaned['district'] = station.district
+            cleaned['region'] = station.region
+        elif district is not None and region is not None and district.region_id != region.pk:
+            self.add_error('region', 'The region must match the selected district.')
+
+        return cleaned
 
     def save(self, commit=True):
         from ai_engine.models import CaseMO
@@ -198,8 +237,16 @@ class CaseFilterForm(forms.Form):
     month = forms.IntegerField(required=False, min_value=1, max_value=12)
 
     def __init__(self, *args, **kwargs):
+        from core.access import scope_districts, scope_regions
         from core.models import Region, District
+
+        user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
-        self.fields['region'].queryset = Region.objects.all()
-        self.fields['district'].queryset = District.objects.select_related('region').all()
+        regions = Region.objects.all()
+        districts = District.objects.select_related('region').all()
+        if user is not None:
+            regions = scope_regions(regions, user)
+            districts = scope_districts(districts, user)
+        self.fields['region'].queryset = regions
+        self.fields['district'].queryset = districts
         self.fields['category'].queryset = CrimeCategory.objects.filter(is_active=True)

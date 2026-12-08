@@ -13,6 +13,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DetailView, DeleteView
 
+from .access import scope_districts, scope_regions, scope_stations
 from .forms import RegionForm, DistrictForm, PoliceStationForm
 from .models import Region, District, PoliceStation, ActivityLog
 from .services import log_activity
@@ -106,8 +107,24 @@ def map_tile(request, style, z, x, y):
 
 
 def _can_view_regions(user):
-    """Only super admin and national officers may browse the full regions list."""
-    return user.is_super_admin or user.is_national
+    """Super admin, national and regional officers may browse region data (scoped)."""
+    return (
+        user.is_super_admin
+        or user.is_national
+        or user.is_regional
+    )
+
+
+class LocationManageMixin(UserPassesTestMixin):
+    """Only national administrators may change the region/district/station tree."""
+
+    def test_func(self):
+        user = self.request.user
+        return user.is_authenticated and (user.is_super_admin or user.is_national)
+
+    def handle_no_permission(self):
+        messages.error(self.request, "You do not have permission to change location records.")
+        return redirect('analytics:dashboard')
 
 
 # ─── Regions ──────────────────────────────────────────────────────────────────
@@ -124,10 +141,11 @@ class RegionListView(UserPassesTestMixin, LoginRequiredMixin, ListView):
         return redirect('analytics:dashboard')
 
     def get_queryset(self):
-        return Region.objects.prefetch_related('districts').all()
+        qs = Region.objects.prefetch_related('districts')
+        return scope_regions(qs, self.request.user)
 
 
-class RegionCreateView(LoginRequiredMixin, CreateView):
+class RegionCreateView(LocationManageMixin, LoginRequiredMixin, CreateView):
     model = Region
     form_class = RegionForm
     template_name = 'core/region_form.html'
@@ -144,7 +162,7 @@ class RegionCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class RegionUpdateView(LoginRequiredMixin, UpdateView):
+class RegionUpdateView(LocationManageMixin, LoginRequiredMixin, UpdateView):
     model = Region
     form_class = RegionForm
     template_name = 'core/region_form.html'
@@ -173,18 +191,13 @@ class DistrictListView(LoginRequiredMixin, ListView):
         qs = District.objects.select_related('region')
 
         # Station registrars have no district browsing access — blocked at nav level
-        # but enforce here too: redirect handled in dispatch
+        # but enforce here too.
         if user.is_station_registrar:
             return District.objects.none()
 
-        if user.is_district:
-            # Scope to their own district only
-            return qs.filter(pk=user.district_id) if user.district else District.objects.none()
-
-        if user.is_regional:
-            qs = qs.filter(region=user.region)
-        else:
-            # super_admin / national — allow region filter from GET
+        qs = scope_districts(qs, user)
+        if user.is_super_admin or user.is_national:
+            # Higher roles may narrow the list with the region filter.
             region_id = self.request.GET.get('region')
             if region_id:
                 qs = qs.filter(region_id=region_id)
@@ -202,7 +215,7 @@ class DistrictListView(LoginRequiredMixin, ListView):
         return ctx
 
 
-class DistrictCreateView(LoginRequiredMixin, CreateView):
+class DistrictCreateView(LocationManageMixin, LoginRequiredMixin, CreateView):
     model = District
     form_class = DistrictForm
     template_name = 'core/district_form.html'
@@ -219,7 +232,7 @@ class DistrictCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class DistrictUpdateView(LoginRequiredMixin, UpdateView):
+class DistrictUpdateView(LocationManageMixin, LoginRequiredMixin, UpdateView):
     model = District
     form_class = DistrictForm
     template_name = 'core/district_form.html'
@@ -244,18 +257,8 @@ class StationListView(LoginRequiredMixin, ListView):
     paginate_by = 20
 
     def _base_qs(self):
-        user = self.request.user
         qs = PoliceStation.objects.select_related('district', 'region')
-        if user.is_station_registrar:
-            # Only their own station
-            return qs.filter(pk=user.station_id) if user.station else PoliceStation.objects.none()
-        if user.is_district:
-            # All stations within their district
-            return qs.filter(district=user.district) if user.district else PoliceStation.objects.none()
-        if user.is_regional:
-            return qs.filter(region=user.region) if user.region else PoliceStation.objects.none()
-        # super_admin / national — full list, honour GET filters
-        return qs
+        return scope_stations(qs, self.request.user)
 
     def get_queryset(self):
         user = self.request.user
@@ -294,7 +297,7 @@ class StationListView(LoginRequiredMixin, ListView):
         return ctx
 
 
-class StationCreateView(LoginRequiredMixin, CreateView):
+class StationCreateView(LocationManageMixin, LoginRequiredMixin, CreateView):
     model = PoliceStation
     form_class = PoliceStationForm
     template_name = 'core/station_form.html'
@@ -311,7 +314,7 @@ class StationCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class StationUpdateView(LoginRequiredMixin, UpdateView):
+class StationUpdateView(LocationManageMixin, LoginRequiredMixin, UpdateView):
     model = PoliceStation
     form_class = PoliceStationForm
     template_name = 'core/station_form.html'
@@ -332,6 +335,10 @@ class StationDetailView(LoginRequiredMixin, DetailView):
     model = PoliceStation
     template_name = 'core/station_detail.html'
     context_object_name = 'station'
+
+    def get_queryset(self):
+        qs = PoliceStation.objects.select_related('district', 'region')
+        return scope_stations(qs, self.request.user)
 
 
 # ─── Activity Log (super admin only) ─────────────────────────────────────────

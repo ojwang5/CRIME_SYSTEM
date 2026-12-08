@@ -2,6 +2,33 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
+# Intelligence modules a Super Administrator can grant per user.  The keys are
+# stored comma-separated in User.intelligence_sections so the permission set is
+# easy to read in the admin and does not need a join table.
+INTELLIGENCE_SECTIONS = [
+    ('overview', 'Intelligence Overview'),
+    ('assistant', 'AI Assistant'),
+    ('cases', 'Case Assessments'),
+    ('links', 'Linked Cases'),
+    ('patrol', 'Patrol Planner'),
+    ('offenders', 'Repeat Offenders'),
+    ('alerts', 'Alert Queue'),
+    ('chat', 'AI & Staff Chat'),
+]
+
+INTELLIGENCE_SECTION_KEYS = [key for key, _ in INTELLIGENCE_SECTIONS]
+
+
+def default_intelligence_sections():
+    """Existing behaviour: new accounts start with every module enabled.
+
+    A Super Administrator can untick any module (or all of them) on the user
+    form.  Starting with everything ticked avoids silently locking existing
+    officers out of the intelligence workspace when the field is introduced.
+    """
+    return ','.join(INTELLIGENCE_SECTION_KEYS)
+
+
 class User(AbstractUser):
     ROLE_SUPER_ADMIN = 'super_admin'
     ROLE_NATIONAL = 'national_officer'
@@ -38,6 +65,13 @@ class User(AbstractUser):
     profile_picture = models.ImageField(upload_to='profiles/', blank=True)
     date_joined_force = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    intelligence_sections = models.CharField(
+        max_length=255,
+        blank=True,
+        default=default_intelligence_sections,
+        verbose_name='Intelligence module access',
+        help_text='Comma-separated intelligence modules this user may open.',
+    )
 
     class Meta:
         verbose_name = 'User'
@@ -77,3 +111,30 @@ class User(AbstractUser):
     @property
     def can_enter_crime(self):
         return self.role in [self.ROLE_DISTRICT, self.ROLE_STATION, self.ROLE_SUPER_ADMIN]
+
+    @property
+    def can_manage_users(self):
+        return self.role in [self.ROLE_SUPER_ADMIN, self.ROLE_NATIONAL]
+
+    @property
+    def intelligence_section_keys(self):
+        """The intelligence modules this user may open.
+
+        Super Administrators always see every module.  Everyone else gets the
+        modules stored on their account; an empty value means no intelligence
+        access at all.
+        """
+        if self.is_super_admin:
+            return set(INTELLIGENCE_SECTION_KEYS)
+        return {
+            key.strip()
+            for key in (self.intelligence_sections or '').split(',')
+            if key.strip() in INTELLIGENCE_SECTION_KEYS
+        }
+
+    @property
+    def can_access_intelligence(self):
+        return bool(self.intelligence_section_keys)
+
+    def has_intelligence_section(self, section):
+        return section in self.intelligence_section_keys

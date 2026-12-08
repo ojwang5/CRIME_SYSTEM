@@ -41,7 +41,13 @@
           <td>{{ s.region.name }}</td>
           <td>{{ s.officer_in_charge|default:"–" }}</td>
           <td>{% if s.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}</td>
-          <td><a href="{% url 'core:station_edit' s.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+          <td>
+            {% if user.is_super_admin or user.is_national %}
+            <a href="{% url 'core:station_edit' s.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a>
+            {% else %}
+            <a href="{% url 'core:station_detail' s.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-eye"></i></a>
+            {% endif %}
+          </td>
         </tr>
         {% empty %}
         <tr><td colspan="8" class="text-center text-muted py-4">No stations found.</td></tr>

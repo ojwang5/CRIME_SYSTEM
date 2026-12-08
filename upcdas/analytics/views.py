@@ -230,11 +230,64 @@ def crime_trends(request):
 
     categories = CrimeCategory.objects.filter(is_active=True)
     selected_category = request.GET.get('category')
-    current_year = timezone.now().year
+    region_id = request.GET.get('region', '')
+    district_id = request.GET.get('district', '')
 
     qs = base_qs
     if selected_category:
         qs = qs.filter(category_id=selected_category)
+
+    show_region_filter = False
+    show_district_filter = False
+    # Region/District filtering with role constraints
+    if user.is_regional:
+        regions = Region.objects.filter(pk=user.region_id) if user.region_id else Region.objects.none()
+        show_region_filter = True
+        if region_id and str(user.region_id) != str(region_id):
+            region_id = str(user.region_id)
+        if not region_id and user.region_id:
+            region_id = str(user.region_id)
+        if region_id:
+            qs = qs.filter(region_id=region_id)
+        districts = District.objects.filter(region_id=region_id).select_related('region') if region_id else District.objects.none()
+        show_district_filter = bool(region_id and districts.exists())
+        if district_id:
+            qs = qs.filter(district_id=district_id)
+    elif user.is_district:
+        regions = Region.objects.none()
+        districts = District.objects.filter(pk=user.district_id) if user.district_id else District.objects.none()
+        show_region_filter = False
+        show_district_filter = False
+        if district_id and str(user.district_id) != str(district_id):
+            district_id = str(user.district_id)
+        if not district_id and user.district_id:
+            district_id = str(user.district_id)
+        if district_id:
+            qs = qs.filter(district_id=district_id)
+    elif user.is_station_registrar:
+        regions = Region.objects.none()
+        districts = District.objects.filter(pk=user.station.district_id) if user.station_id else District.objects.none()
+        show_region_filter = False
+        show_district_filter = False
+        if district_id and str(user.station.district_id) != str(district_id):
+            district_id = str(user.station.district_id)
+        if not district_id and user.station_id:
+            district_id = str(user.station.district_id)
+        if district_id:
+            qs = qs.filter(district_id=district_id)
+    else:
+        # super_admin / national
+        regions = Region.objects.all()
+        show_region_filter = True
+        if region_id:
+            qs = qs.filter(region_id=region_id)
+            districts = District.objects.filter(region_id=region_id).select_related('region')
+            show_district_filter = True
+        else:
+            districts = District.objects.none()
+            show_district_filter = False
+        if district_id:
+            qs = qs.filter(district_id=district_id)
 
     years = qs.values_list('year', flat=True).distinct().order_by('year')
 
@@ -254,9 +307,26 @@ def crime_trends(request):
         curr = trend_data[i]['total']
         trend_data[i]['change'] = round(((curr - prev) / prev) * 100, 1) if prev > 0 else 0
 
+    sort_key = request.GET.get('sort', 'year_asc')
+    if sort_key == 'year_desc':
+        trend_data.sort(key=lambda x: x['year'], reverse=True)
+    elif sort_key == 'total_desc':
+        trend_data.sort(key=lambda x: x['total'], reverse=True)
+    elif sort_key == 'total_asc':
+        trend_data.sort(key=lambda x: x['total'])
+    else:
+        trend_data.sort(key=lambda x: x['year'])
+
     return render(request, 'analytics/crime_trends.html', {
         'trend_data': trend_data,
         'categories': categories,
+        'regions': regions,
+        'districts': districts,
+        'show_region_filter': show_region_filter,
+        'show_district_filter': show_district_filter,
         'selected_category': selected_category,
+        'selected_region': region_id,
+        'selected_district': district_id,
+        'selected_sort': sort_key,
         'monthly_labels': json.dumps([_month_name(i) for i in range(1, 13)]),
     })

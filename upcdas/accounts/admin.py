@@ -10,4 +10,6 @@ class CustomUserAdmin(UserAdmin):
     search_fields = ['username', 'first_name', 'last_name', 'email', 'badge_number']
     fieldsets = UserAdmin.fieldsets + (
         ('Police Details', {'fields': ('role', 'phone', 'badge_number', 'rank', 'region', 'district', 'station', 'date_joined_force', 'profile_picture')}),
+        ('Intelligence Access', {'fields': ('intelligence_sections',),
+                                 'description': 'Comma-separated module keys: overview, assistant, cases, links, patrol, offenders, alerts, chat.'}),
     )

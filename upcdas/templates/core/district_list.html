@@ -27,7 +27,11 @@
           <td><code>{{ d.code|default:"–" }}</code></td>
           <td>{{ d.population|default:"–" }}</td>
           <td>{{ d.area_sqkm|default:"–" }}</td>
-          <td><a href="{% url 'core:district_edit' d.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+          <td>
+            {% if user.is_super_admin or user.is_national %}
+            <a href="{% url 'core:district_edit' d.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a>
+            {% endif %}
+          </td>
         </tr>
         {% empty %}
         <tr><td colspan="6" class="text-center text-muted py-4">No districts yet.</td></tr>

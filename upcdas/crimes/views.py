@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib import messages
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.urls import reverse_lazy, reverse
@@ -9,9 +9,31 @@ from django.utils import timezone
 from .models import CrimeCategory, Offence, CrimeCase, Evidence
 from .forms import CrimeCategoryForm, OffenceForm, CrimeCaseForm, EvidenceForm, CaseFilterForm
 from .views_offence import OffenceListView, OffenceCreateView, OffenceUpdateView, OffenceDeleteView
+from core.access import (
+    can_create_cases, can_edit_cases, scope_cases, scope_districts,
+    scope_regions, scope_stations,
+)
 from core.models import ActivityLog
 from core.services import log_activity
 import json
+
+
+class CaseCreatePermissionMixin(UserPassesTestMixin):
+    def test_func(self):
+        return can_create_cases(self.request.user)
+
+    def handle_no_permission(self):
+        messages.error(self.request, 'You do not have permission to open a new case.')
+        return redirect('crimes:case_list')
+
+
+class CaseEditPermissionMixin(UserPassesTestMixin):
+    def test_func(self):
+        return can_edit_cases(self.request.user)
+
+    def handle_no_permission(self):
+        messages.error(self.request, 'You do not have permission to change this case.')
+        return redirect('crimes:case_list')
 
 
 # ─── Crime Categories ─────────────────────────────────────────────────────────
@@ -65,13 +87,7 @@ class CrimeCaseListView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station').all()
         user = self.request.user
-        # Scope by role
-        if user.is_regional:
-            qs = qs.filter(region=user.region)
-        elif user.is_district:
-            qs = qs.filter(district=user.district)
-        elif user.is_station_registrar:
-            qs = qs.filter(station=user.station)
+        qs = scope_cases(qs, user)
 
         # Filters
         q = self.request.GET.get('q', '')
@@ -103,16 +119,21 @@ class CrimeCaseListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         from core.models import Region, District
-        ctx['filter_form'] = CaseFilterForm(self.request.GET)
-        ctx['regions'] = Region.objects.all()
-        ctx['districts'] = District.objects.select_related('region').all()
+        user = self.request.user
+        ctx['filter_form'] = CaseFilterForm(self.request.GET, user=user)
+        ctx['regions'] = scope_regions(Region.objects.all(), user)
+        ctx['districts'] = scope_districts(
+            District.objects.select_related('region'), user,
+        )
         ctx['categories'] = CrimeCategory.objects.filter(is_active=True)
         ctx['status_choices'] = CrimeCase.STATUS_CHOICES
         ctx['total_count'] = self.get_queryset().count()
+        ctx['can_edit_cases'] = can_edit_cases(user)
+        ctx['can_create_cases'] = can_create_cases(user)
         return ctx
 
 
-class CrimeCaseCreateView(LoginRequiredMixin, CreateView):
+class CrimeCaseCreateView(CaseCreatePermissionMixin, LoginRequiredMixin, CreateView):
     model = CrimeCase
     form_class = CrimeCaseForm
     template_name = 'crimes/case_form.html'
@@ -138,10 +159,14 @@ class CrimeCaseCreateView(LoginRequiredMixin, CreateView):
         return reverse('crimes:case_detail', kwargs={'pk': self.object.pk})
 
 
-class CrimeCaseUpdateView(LoginRequiredMixin, UpdateView):
+class CrimeCaseUpdateView(CaseEditPermissionMixin, LoginRequiredMixin, UpdateView):
     model = CrimeCase
     form_class = CrimeCaseForm
     template_name = 'crimes/case_form.html'
+
+    def get_queryset(self):
+        qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station')
+        return scope_cases(qs, self.request.user)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -167,16 +192,26 @@ class CrimeCaseDetailView(LoginRequiredMixin, DetailView):
     template_name = 'crimes/case_detail.html'
     context_object_name = 'case'
 
+    def get_queryset(self):
+        qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station')
+        return scope_cases(qs, self.request.user)
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['evidence_list'] = self.object.evidence.all()
         ctx['evidence_form'] = EvidenceForm()
+        ctx['can_edit_case'] = can_edit_cases(self.request.user)
         return ctx
 
 
 @login_required
 def add_evidence(request, case_pk):
-    case = get_object_or_404(CrimeCase, pk=case_pk)
+    case = get_object_or_404(
+        scope_cases(CrimeCase.objects.all(), request.user), pk=case_pk,
+    )
+    if not can_edit_cases(request.user):
+        messages.error(request, 'You do not have permission to upload evidence for this case.')
+        return redirect('crimes:case_detail', pk=case_pk)
     if request.method == 'POST':
         form = EvidenceForm(request.POST, request.FILES)
         if form.is_valid():

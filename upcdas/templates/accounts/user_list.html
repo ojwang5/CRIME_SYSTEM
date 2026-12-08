@@ -30,7 +30,11 @@
           <td>{{ u.station.name|default:"–" }}</td>
           <td>{% if u.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}</td>
           <td>
+            {% if user.is_super_admin %}
             <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a>
+            {% else %}
+            <a href="{% url 'accounts:user_detail' u.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-eye"></i></a>
+            {% endif %}
           </td>
         </tr>
         {% empty %}

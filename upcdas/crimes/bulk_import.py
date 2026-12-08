@@ -469,9 +469,11 @@ def _scoped_stations(user):
 
 
 def _case_context(user):
+    from core.access import scope_districts, scope_regions
+
     stations = list(_scoped_stations(user))
-    regions = list(Region.objects.all())
-    districts = list(District.objects.select_related('region').all())
+    regions = list(scope_regions(Region.objects.all(), user))
+    districts = list(scope_districts(District.objects.select_related('region'), user))
     categories = list(CrimeCategory.objects.all())
     offences = list(Offence.objects.select_related('category').all())
 
@@ -513,7 +515,6 @@ def _resolve_location(row, context):
     station_name = _text(row, 'station')
     district_name = _text(row, 'district')
     region_name = _text(row, 'region')
-
     station = context['stations_by_key'].get(station_name.lower()) if station_name else None
     if station_name and station is None:
         raise ValueError(

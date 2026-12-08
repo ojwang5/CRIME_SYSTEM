@@ -13,6 +13,16 @@
 <body>
 {% if user.is_authenticated %}
 
+<!-- ══ PAGE LOADER (module transition) ═══════════════════════════ -->
+<div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-hidden="true">
+  <div class="page-loader-card">
+    <img src="{% static 'img/cid_logo.jpg' %}" alt="" class="page-loader-logo">
+    <div class="page-loader-spinner" aria-hidden="true"></div>
+    <div class="page-loader-text">Loading module…</div>
+    <div class="page-loader-hint">Uganda Police Force · CDCAS</div>
+  </div>
+</div>
+
 <!-- ══ SIDEBAR ════════════════════════════════════════════════════ -->
 <nav class="sidebar" id="mainSidebar">
 
@@ -73,7 +83,7 @@
 
   <!-- Group 3: Administration -->
   <div class="nav-group">
-    {% if user.is_super_admin or user.is_national %}
+    {% if user.is_super_admin or user.is_national or user.is_regional %}
     <a href="{% url 'core:region_list' %}" title="Regions"
        class="nav-link {% if 'region' in request.resolver_match.url_name|default:'' %}active{% endif %}">
       <i class="bi bi-geo-alt"></i><span class="nav-label">Regions</span>
@@ -97,37 +107,53 @@
     {% endif %}
   </div>
 
-  <!-- Group 4: Intelligence -->
+  <!-- Group 4: Intelligence (per-user modules controlled by the Super Admin) -->
+  {% if user.can_access_intelligence %}
   <div class="nav-group">
+    {% if 'overview' in user.intelligence_section_keys %}
     <a href="{% url 'intelligence:overview' %}" title="Intelligence Overview"
        class="nav-link {% if request.resolver_match.url_name == 'overview' and 'intelligence' in request.path %}active{% endif %}">
       <i class="bi bi-binoculars"></i><span class="nav-label">Intelligence</span>
     </a>
+    {% endif %}
+    {% if 'chat' in user.intelligence_section_keys %}
     <a href="{% url 'intelligence:chat_portal' %}" title="AI & Staff Chat"
        class="nav-link {% if request.resolver_match.url_name == 'chat_portal' %}active{% endif %}">
       <i class="bi bi-chat-dots"></i><span class="nav-label">AI & Staff Chat</span>
     </a>
+    {% endif %}
+    {% if 'cases' in user.intelligence_section_keys %}
     <a href="{% url 'intelligence:case_list' %}" title="Case Assessments"
        class="nav-link {% if request.resolver_match.url_name == 'case_list' or request.resolver_match.url_name == 'case_detail' %}active{% endif %}">
       <i class="bi bi-clipboard2-pulse"></i><span class="nav-label">Case Assessments</span>
     </a>
+    {% endif %}
+    {% if 'links' in user.intelligence_section_keys %}
     <a href="{% url 'intelligence:links' %}" title="Linked Cases"
        class="nav-link {% if request.resolver_match.url_name == 'links' %}active{% endif %}">
       <i class="bi bi-diagram-3"></i><span class="nav-label">Linked Cases</span>
     </a>
+    {% endif %}
+    {% if 'patrol' in user.intelligence_section_keys %}
     <a href="{% url 'intelligence:patrol' %}" title="Patrol Planner"
        class="nav-link {% if request.resolver_match.url_name == 'patrol' %}active{% endif %}">
       <i class="bi bi-calendar-week"></i><span class="nav-label">Patrol Planner</span>
     </a>
+    {% endif %}
+    {% if 'offenders' in user.intelligence_section_keys %}
     <a href="{% url 'intelligence:offenders' %}" title="Repeat Offenders"
        class="nav-link {% if 'offender' in request.resolver_match.url_name|default:'' %}active{% endif %}">
       <i class="bi bi-person-exclamation"></i><span class="nav-label">Repeat Offenders</span>
     </a>
+    {% endif %}
+    {% if 'alerts' in user.intelligence_section_keys %}
     <a href="{% url 'intelligence:alerts' %}" title="Alert Queue"
        class="nav-link {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
       <i class="bi bi-bell"></i><span class="nav-label">Alert Queue</span>
     </a>
+    {% endif %}
   </div>
+  {% endif %}
 
   <!-- Group 5: Reports -->
   <div class="nav-group">
@@ -198,10 +224,12 @@
 
     <!-- Right: bell + user info + sign-out dropdown -->
     <div class="topbar-right">
+      {% if 'assistant' in user.intelligence_section_keys %}
       <i class="bi bi-chat-dots topbar-bell" title="Ask the CDCAS assistant"
          role="button" tabindex="0" aria-label="Open the CDCAS assistant"
          onclick="window.upcdasAssistant && window.upcdasAssistant.open()"
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.upcdasAssistant && window.upcdasAssistant.open();}"></i>
+      {% endif %}
 
       <!-- User dropdown -->
       <div class="dropdown">
@@ -262,7 +290,9 @@
   </div>
 </div><!-- /.main-content -->
 
+{% if 'assistant' in user.intelligence_section_keys %}
 {% include 'partials/assistant_widget.html' %}
+{% endif %}
 
 {% else %}
 {% block auth_content %}{% endblock %}
@@ -307,6 +337,85 @@ function toggleSidebar() {
     if (c) c.classList.add('sidebar-collapsed');
     if (v) v.className = 'bi bi-chevron-right';
   }
+})();
+
+// ── Page loading indicator ───────────────────────────────────────
+// Shows a spinner while the browser moves to the next module. It is skipped
+// for downloads, new tabs, in-page anchors and AJAX handlers that cancel the
+// navigation themselves.
+(function () {
+  var loader = document.getElementById('pageLoader');
+  if (!loader) return;
+  var text = loader.querySelector('.page-loader-text');
+  var hideTimer = null;
+
+  function show(label) {
+    if (text) text.textContent = label || 'Loading module…';
+    loader.classList.add('is-visible');
+    loader.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('is-loading');
+    clearTimeout(hideTimer);
+    // Never leave the overlay stuck if the browser cancels the navigation.
+    hideTimer = setTimeout(hide, 15000);
+  }
+
+  function hide() {
+    clearTimeout(hideTimer);
+    loader.classList.remove('is-visible');
+    loader.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-loading');
+  }
+
+  function linkLabel(link) {
+    var navLabel = link.querySelector('.nav-label');
+    var raw = (link.dataset.loaderText || (navLabel ? navLabel.textContent : link.textContent) || '')
+      .replace(/\s+/g, ' ').trim();
+    if (!raw) return 'Loading module…';
+    if (raw.length > 40) raw = raw.slice(0, 37) + '…';
+    return 'Loading ' + raw + '…';
+  }
+
+  document.addEventListener('click', function (event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var link = event.target.closest('a[href]');
+    if (!link || link.dataset.noLoader !== undefined) return;
+    if (link.target && link.target !== '_self') return;
+    if (link.hasAttribute('download')) return;
+    if (link.hasAttribute('data-bs-toggle')) return;
+    var href = link.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+    if (href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) return;
+    var url;
+    try { url = new URL(link.href, window.location.href); } catch (err) { return; }
+    if (url.origin !== window.location.origin) return;
+    if (url.hash && url.pathname === window.location.pathname && url.search === window.location.search) return;
+    var label = linkLabel(link);
+    // A very short delay avoids a flash for instant navigations while still
+    // giving slow module pages a visible loading state.
+    setTimeout(function () {
+      if (!event.defaultPrevented) show(label);
+    }, 80);
+  });
+
+  document.addEventListener('submit', function (event) {
+    if (event.defaultPrevented) return;
+    var form = event.target;
+    if (!form || form.dataset.noLoader !== undefined) return;
+    if (form.target && form.target !== '_self') return;
+    var submitter = event.submitter;
+    if (submitter && submitter.dataset.noLoader !== undefined) return;
+    var label = form.dataset.loaderText ||
+      (submitter && (submitter.dataset.loaderText || submitter.textContent)) ||
+      'Please wait…';
+    label = String(label).replace(/\s+/g, ' ').trim();
+    setTimeout(function () {
+      if (!event.defaultPrevented) show(label);
+    }, 80);
+  });
+
+  window.addEventListener('pageshow', hide);
+  window.addEventListener('popstate', hide);
 })();
 
 // ── Chart export helpers ─────────────────────────────────────────

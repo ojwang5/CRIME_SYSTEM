@@ -4,12 +4,36 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib import messages
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
-from .models import User
+from .models import INTELLIGENCE_SECTIONS, User
 from .forms import LoginForm, UserCreateForm, UserUpdateForm
 from core.models import ActivityLog
 from core.services import log_activity
+
+
+class UserViewerMixin(UserPassesTestMixin):
+    """Allow user browsing for national administrators, editing only superadmins."""
+
+    def test_func(self):
+        user = self.request.user
+        return user.is_authenticated and user.can_manage_users
+
+    def handle_no_permission(self):
+        messages.error(self.request, 'You do not have permission to manage users.')
+        return redirect('analytics:dashboard')
+
+
+class SuperAdminUserMixin(UserPassesTestMixin):
+    """Only the Super Administrator may create or change user accounts."""
+
+    def test_func(self):
+        user = self.request.user
+        return user.is_authenticated and user.is_super_admin
+
+    def handle_no_permission(self):
+        messages.error(self.request, 'Only Super Administrators can create or change users.')
+        return redirect('accounts:user_list')
 
 
 def login_view(request):
@@ -63,7 +87,7 @@ def password_change_view(request):
     return render(request, 'accounts/password_change.html', {'form': form})
 
 
-class UserListView(LoginRequiredMixin, ListView):
+class UserListView(UserViewerMixin, LoginRequiredMixin, ListView):
     model = User
     template_name = 'accounts/user_list.html'
     context_object_name = 'users'
@@ -86,11 +110,16 @@ class UserListView(LoginRequiredMixin, ListView):
         return ctx
 
 
-class UserCreateView(LoginRequiredMixin, CreateView):
+class UserCreateView(SuperAdminUserMixin, LoginRequiredMixin, CreateView):
     model = User
     form_class = UserCreateForm
     template_name = 'accounts/user_form.html'
     success_url = reverse_lazy('accounts:user_list')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['request_user'] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         messages.success(self.request, 'User created successfully.')
@@ -103,11 +132,16 @@ class UserCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class UserUpdateView(LoginRequiredMixin, UpdateView):
+class UserUpdateView(SuperAdminUserMixin, LoginRequiredMixin, UpdateView):
     model = User
     form_class = UserUpdateForm
     template_name = 'accounts/user_form.html'
     success_url = reverse_lazy('accounts:user_list')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['request_user'] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         messages.success(self.request, 'User updated successfully.')
@@ -120,7 +154,16 @@ class UserUpdateView(LoginRequiredMixin, UpdateView):
         return super().form_valid(form)
 
 
-class UserDetailView(LoginRequiredMixin, DetailView):
+class UserDetailView(UserViewerMixin, LoginRequiredMixin, DetailView):
     model = User
     template_name = 'accounts/user_detail.html'
     context_object_name = 'profile_user'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        profile_user = ctx['profile_user']
+        ctx['intelligence_sections'] = [
+            label for key, label in INTELLIGENCE_SECTIONS
+            if key in profile_user.intelligence_section_keys
+        ]
+        return ctx

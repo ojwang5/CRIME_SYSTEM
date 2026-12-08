@@ -34,7 +34,7 @@ from ai_engine.services.chat import scoped_chat_users
 from ai_engine.services.sms_delivery import (
     SMSDeliveryError, apply_delivery_callback, send_alert_sms as dispatch_alert_sms,
 )
-from ai_engine.services.scoping import can_view_intelligence, scoped_cases
+from ai_engine.services.scoping import has_intelligence_section, scoped_cases
 from core.models import District
 from crimes.models import CrimeCase, CrimeCategory
 
@@ -43,10 +43,17 @@ PRIORITY_COLORS = {'routine': '#64748b', 'priority': '#f59e0b', 'urgent': '#dc26
 STATUS_COLORS = {'pending': '#f59e0b', 'confirmed': '#10b981', 'rejected': '#94a3b8', 'more_info': '#0ea5e9'}
 
 
-def _guard(user):
-    if not can_view_intelligence(user):
-        return False
-    return True
+def _guard(user, *sections):
+    """Allow the signed-in officer into an intelligence module.
+
+    With no section argument the officer only needs at least one module enabled.
+    """
+    return has_intelligence_section(user, *sections)
+
+
+def _deny(request):
+    messages.error(request, 'You do not have access to that intelligence module.')
+    return redirect('analytics:dashboard')
 
 
 def _hotspot_qs(user):
@@ -139,9 +146,8 @@ def _prediction_payload(prediction):
 # ── Overview ─────────────────────────────────────────────────────────────────
 @login_required
 def overview(request):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'overview'):
+        return _deny(request)
 
     user = request.user
     cases = scoped_cases(user)
@@ -254,9 +260,8 @@ def overview(request):
 # ── Cases ────────────────────────────────────────────────────────────────────
 @login_required
 def case_list(request):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'cases'):
+        return _deny(request)
 
     user = request.user
     qs = scoped_cases(user).select_related('category', 'district', 'region', 'station')
@@ -324,9 +329,8 @@ def case_list(request):
 
 @login_required
 def case_detail(request, pk):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'cases'):
+        return _deny(request)
 
     user = request.user
     case = get_object_or_404(
@@ -395,9 +399,8 @@ def case_detail(request, pk):
 @login_required
 @require_POST
 def generate_brief(request, pk):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'cases'):
+        return _deny(request)
     case = get_object_or_404(scoped_cases(request.user), pk=pk)
     try:
         brief = intelligence_brief(case, request.user)
@@ -415,9 +418,8 @@ def intelligence_brief(case, author):
 
 @login_required
 def brief_detail(request, pk):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'cases'):
+        return _deny(request)
     brief = get_object_or_404(
         CIDBrief.objects.select_related('case', 'case__category', 'generated_by'), pk=pk,
     )
@@ -430,9 +432,8 @@ def brief_detail(request, pk):
 # ── Case linkage ─────────────────────────────────────────────────────────────
 @login_required
 def case_linker(request):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'links'):
+        return _deny(request)
 
     qs = _link_qs(request.user)
     status = request.GET.get('status', 'pending')
@@ -479,9 +480,8 @@ def case_linker(request):
 @login_required
 @require_POST
 def review_link(request, pk):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'links'):
+        return _deny(request)
     link = get_object_or_404(_link_qs(request.user), pk=pk)
     decision = request.POST.get('decision')
     mapping = {'confirm': 'confirmed', 'reject': 'rejected', 'more_info': 'more_info'}
@@ -500,9 +500,8 @@ def review_link(request, pk):
 # ── Patrol planner ───────────────────────────────────────────────────────────
 @login_required
 def patrol_planner(request):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'patrol'):
+        return _deny(request)
 
     qs = _plan_qs(request.user)
     day = request.GET.get('day', '')
@@ -548,6 +547,7 @@ def patrol_planner(request):
     return render(request, 'intelligence/patrol.html', {
         'grouped_plans': grouped,
         'plans': plans,
+        'all_plans': plans,
         'stats': stats,
         'selected_day': day,
         'selected_priority': priority,
@@ -559,9 +559,8 @@ def patrol_planner(request):
 # ── Offenders ────────────────────────────────────────────────────────────────
 @login_required
 def offenders(request):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'offenders'):
+        return _deny(request)
 
     qs = _offender_qs(request.user)
     level = request.GET.get('level', '')
@@ -595,9 +594,8 @@ def offenders(request):
 
 @login_required
 def offender_detail(request, pk):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'offenders'):
+        return _deny(request)
     offender = get_object_or_404(_offender_qs(request.user), pk=pk)
     cases = offender.prior_cases.select_related('category', 'district').order_by('-date_reported')
     return render(request, 'intelligence/offender_detail.html', {
@@ -610,9 +608,8 @@ def offender_detail(request, pk):
 # ── Alerts ───────────────────────────────────────────────────────────────────
 @login_required
 def alerts(request):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'alerts'):
+        return _deny(request)
 
     qs = _alert_qs(request.user)
     priority = request.GET.get('priority', '')
@@ -645,9 +642,8 @@ def alerts(request):
 @login_required
 @require_POST
 def acknowledge_alert(request, pk):
-    if not _guard(request.user):
-        messages.error(request, 'You do not have access to the intelligence workspace.')
-        return redirect('analytics:dashboard')
+    if not _guard(request.user, 'alerts'):
+        return _deny(request)
     alert = get_object_or_404(_alert_qs(request.user), pk=pk)
     alert.status = 'acknowledged'
     alert.acknowledged_by = request.user
@@ -660,6 +656,8 @@ def acknowledge_alert(request, pk):
 @login_required
 @require_POST
 def send_alert_sms(request, pk):
+    if not _guard(request.user, 'alerts'):
+        return _deny(request)
     if not (request.user.is_super_admin or request.user.is_national):
         messages.error(request, 'Only national administrators can send SMS alerts.')
         return redirect('intelligence:alerts')
@@ -725,7 +723,7 @@ def yoolasms_delivery_callback(request):
 # ── Map layer feed ───────────────────────────────────────────────────────────
 @login_required
 def map_layers(request):
-    if not _guard(request.user):
+    if not _guard(request.user, 'overview', 'patrol'):
         return JsonResponse({'error': 'forbidden'}, status=403)
     hotspots = _hotspot_qs(request.user).order_by('-risk_score')[:40]
     plans = _plan_qs(request.user).filter(priority__in=['high', 'medium'])[:60]
@@ -771,6 +769,8 @@ def map_layers(request):
 @require_POST
 def assistant_reply(request):
     """Answer an officer's question from the records they are allowed to see."""
+    if not _guard(request.user, 'assistant'):
+        return JsonResponse({'error': 'forbidden'}, status=403)
     try:
         payload = json.loads(request.body.decode('utf-8') or '{}')
     except (UnicodeDecodeError, ValueError, TypeError):
@@ -807,6 +807,8 @@ def _chat_label(conversation, user):
 @login_required
 def chat_portal(request):
     """Render AI assistance and the signed-in user's scoped staff conversations."""
+    if not _guard(request.user, 'chat'):
+        return _deny(request)
     contacts = scoped_chat_users(request.user).select_related(
         'region', 'district', 'station',
     )
@@ -858,6 +860,8 @@ def chat_create(request):
     payload, error = _chat_payload(request)
     if error:
         return error
+    if not _guard(request.user, 'chat'):
+        return JsonResponse({'error': 'forbidden'}, status=403)
 
     kind = payload.get('kind')
     if kind not in ('direct', 'group'):
@@ -922,6 +926,8 @@ def chat_create(request):
 @login_required
 @require_http_methods(['GET', 'POST'])
 def chat_messages(request, conversation_id):
+    if not _guard(request.user, 'chat'):
+        return JsonResponse({'error': 'forbidden'}, status=403)
     conversation = get_object_or_404(
         ChatConversation.objects.filter(participants=request.user),
         pk=conversation_id,
@@ -974,6 +980,8 @@ def chat_messages(request, conversation_id):
 @login_required
 @require_POST
 def rebuild_analysis(request):
+    if not _guard(request.user, 'overview'):
+        return _deny(request)
     if not (request.user.is_super_admin or request.user.is_national):
         messages.error(request, 'Only national administrators can rebuild the analysis.')
         return redirect('intelligence:overview')

@@ -45,11 +45,24 @@ def scoped_regions(user):
     return Region.objects.none()
 
 
+def has_intelligence_section(user, *sections) -> bool:
+    """True when the officer may open at least one of the given modules.
+
+    Super Administrators always have every module.  Everyone else is limited to
+    the modules a Super Administrator ticked on their account.
+    """
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    granted = getattr(user, 'intelligence_section_keys', set())
+    if not granted:
+        return False
+    if not sections:
+        return bool(granted)
+    return bool(granted.intersection(sections))
+
+
 def can_view_intelligence(user) -> bool:
-    return user.is_authenticated and user.role in (
-        'super_admin', 'national_officer', 'regional_officer',
-        'district_officer', 'station_registrar', 'intelligence',
-    )
+    return has_intelligence_section(user)
 
 
 def scoped_hotspots(user):
