@@ -336,7 +336,29 @@ def crime_map(request):
     elif user.is_regional:
         stations_qs = stations_qs.filter(region_id=user.region_id) if user.region_id else stations_qs.none()
 
-    stations_geo = list(stations_qs.values('name', 'code', 'latitude', 'longitude', 'district__name'))
+    def _station_rank(s):
+        name = (s.get('name') or '').lower()
+        code = (s.get('code') or '').lower()
+        score = 9
+        if 'central' in name or 'cps' in name or 'hq' in name or 'headquarter' in name:
+            score = 0
+        elif 'main' in name or 'division' in name:
+            score = 1
+        elif 'district' in name:
+            score = 2
+        return (score, name, code)
+
+    # One representative (central) station per district to avoid map congestion.
+    stations_by_district = {}
+    for s in stations_qs.values('name', 'code', 'latitude', 'longitude', 'district__name', 'district_id'):
+        key = s.get('district_id') or s.get('district__name') or s.get('name')
+        current = stations_by_district.get(key)
+        if current is None or _station_rank(s) < _station_rank(current):
+            stations_by_district[key] = s
+    stations_geo = [
+        {k: v for k, v in s.items() if k != 'district_id'}
+        for s in sorted(stations_by_district.values(), key=lambda x: ((x.get('district__name') or ''), (x.get('name') or '')))
+    ]
 
     # District aggregates for district-level heatmap scope
     district_agg = list(
@@ -390,6 +412,35 @@ def crime_map(request):
         'end': (request.GET.get('end') or '').strip(),
     }
 
+    # Default the map to the officer's assigned area of responsibility so they
+    # land on "their" map immediately (explicit URL filters still win).
+    assigned_region = ''
+    assigned_district = ''
+    if user.is_regional and user.region_id:
+        assigned_region = user.region.name
+    elif user.is_district and user.district_id:
+        assigned_district = user.district.name
+        assigned_region = user.district.region.name if user.district.region_id else ''
+    elif user.is_station_registrar and user.station_id:
+        assigned_district = user.station.district.name if user.station.district_id else ''
+        assigned_region = user.station.region.name if user.station.region_id else ''
+
+    if not initial_filters['region'] and not request.GET.get('region') and assigned_region:
+        initial_filters['region'] = assigned_region
+    if not initial_filters['district'] and not request.GET.get('district') and assigned_district:
+        initial_filters['district'] = assigned_district
+
+    user_scope = {
+        'role': getattr(user, 'role', ''),
+        'role_label': user.get_role_display() if hasattr(user, 'get_role_display') else '',
+        'region': assigned_region,
+        'district': assigned_district,
+        'station': user.station.name if getattr(user, 'is_station_registrar', False) and user.station_id else '',
+        'station_lat': user.station.latitude if getattr(user, 'is_station_registrar', False) and user.station_id else None,
+        'station_lon': user.station.longitude if getattr(user, 'is_station_registrar', False) and user.station_id else None,
+        'is_national': bool(user.is_super_admin or user.is_national or getattr(user, 'is_intelligence', False)),
+    }
+
     return render(request, 'crimes/map.html', {
         'cases_json': json.dumps(case_rows, default=str),
         'stations_json': json.dumps(stations_geo),
@@ -397,6 +448,7 @@ def crime_map(request):
         'hotspots_json': json.dumps(hotspots_geo, default=str),
         'plans_json': json.dumps(plans_geo, default=str),
         'initial_filters_json': json.dumps(initial_filters),
+        'user_scope_json': json.dumps(user_scope, default=str),
         'status_choices': CrimeCase.STATUS_CHOICES,
         'case_url_base': reverse('crimes:case_detail', args=[0]).replace('/0/', '/'),
         'tile_url_template': reverse(
@@ -405,4 +457,5 @@ def crime_map(request):
         'regions': regions,
         'districts': districts,
         'categories': CrimeCategory.objects.filter(is_active=True),
+        'user_scope': user_scope,
     })

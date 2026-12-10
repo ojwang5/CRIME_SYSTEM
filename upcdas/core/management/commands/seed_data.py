@@ -25,39 +25,71 @@ User = get_user_model()
 
 
 REGIONS = [
-    ('Kampala Metropolitan', 'KMP'),
-    ('Central', 'CTR'),
-    ('North Kyoga', 'NKY'),
-    ('Rwizi', 'RWZ'),
+    # Uganda Police policing regions (2024 / ACR 2024 scheme).
     ('Albertine', 'ALB'),
-    ('Aswa East', 'AWE'),
-    ('Aswa West', 'AWW'),
+    ('East Aswa', 'ASE'),
+    ('West Aswa', 'ASW'),
+    ('Bukedi North', 'BKN'),
+    ('Bukedi South', 'BKS'),
     ('Busoga East', 'BSE'),
     ('Busoga North', 'BSN'),
-    ('Busoga South', 'BSS'),
+    ('East Kyoga', 'EKY'),
     ('Elgon', 'ELG'),
-    ('Karamoja', 'KRM'),
+    ('Greater Bushenyi', 'GBS'),
+    ('Greater Masaka', 'GMS'),
+    ('Katonga', 'KTG'),
     ('Kidepo', 'KDP'),
-    ('Greater Masaka', 'GMK'),
-    ('Greater Bushenyi', 'GBY'),
+    ('Kigezi', 'KGZ'),
+    ('Kiira', 'KIR'),
+    ('KMP East', 'KME'),
+    ('KMP North', 'KMN'),
+    ('KMP South', 'KMS'),
+    ('Mt. Moroto', 'MMR'),
+    ('North Kyoga', 'NKY'),
+    ('North West Nile', 'NWN'),
+    ('Rwenzori East', 'RWE'),
+    ('Rwenzori West', 'RWW'),
+    ('Rwizi', 'RWZ'),
+    ('Savannah', 'SAV'),
+    ('Sipi', 'SIP'),
+    ('Sezibwa', 'SZW'),
+    ('Wamala', 'WML'),
+    ('West Nile', 'WNL'),
 ]
 
 DISTRICTS_BY_REGION = {
-    'Kampala Metropolitan': ['Kampala', 'Wakiso', 'Mukono'],
-    'Central': ['Luweero', 'Nakaseke', 'Kayunga', 'Buikwe'],
-    'North Kyoga': ['Lira', 'Apac', 'Dokolo', 'Amolatar'],
-    'Rwizi': ['Mbarara', 'Isingiro', 'Kiruhura', 'Ntungamo'],
-    'Albertine': ['Hoima', 'Masindi', 'Buliisa', 'Kibaale'],
-    'Aswa East': ['Gulu', 'Amuru', 'Nwoya', 'Omoro'],
-    'Aswa West': ['Arua', 'Zombo', 'Nebbi', 'Pakwach'],
-    'Busoga East': ['Jinja', 'Mayuge', 'Buyende'],
-    'Busoga North': ['Iganga', 'Luuka', 'Kaliro'],
-    'Busoga South': ['Kamuli', 'Bugweri'],
-    'Elgon': ['Mbale', 'Sironko', 'Bududa', 'Manafwa'],
-    'Karamoja': ['Moroto', 'Nakapiripirit', 'Kotido', 'Amudat'],
-    'Kidepo': ['Kitgum', 'Agago', 'Pader', 'Lamwo'],
-    'Greater Masaka': ['Masaka', 'Kalangala', 'Rakai', 'Lyantonde'],
-    'Greater Bushenyi': ['Bushenyi', 'Mitooma', 'Rubirizi', 'Sheema'],
+    # Aligned to the user-provided "police regions and districts.md" (UPF).
+    # KMP divisions span Kampala/Wakiso/Mukono; district polygons are assigned
+    # as: KMP South=Kampala, KMP North=Wakiso, KMP East=Mukono.
+    'Albertine': ['Buliisa', 'Hoima', 'Hoima City', 'Kagadi', 'Kakumiro', 'Kibaale', 'Kikuube', 'Kiryandongo', 'Masindi'],
+    'Rwenzori East': ['Kasese'],
+    'Rwenzori West': ['Bundibugyo', 'Bunyangabu', 'Fort Portal City', 'Kabarole', 'Kamwenge', 'Kitagwenda', 'Kyegegwa', 'Kyenjojo', 'Ntoroko'],
+    'Kigezi': ['Kabale', 'Kanungu', 'Kisoro', 'Rubanda', 'Rukiga', 'Rukungiri'],
+    'Rwizi': ['Ibanda', 'Isingiro', 'Kazo', 'Kiruhura', 'Mbarara', 'Mbarara City', 'Ntungamo', 'Rwampara'],
+    'Greater Bushenyi': ['Buhweju', 'Bushenyi', 'Mitooma', 'Rubirizi', 'Sheema'],
+    'Greater Masaka': ['Bukomansimbi', 'Kalangala', 'Kalungu', 'Kyotera', 'Lwengo', 'Lyantonde', 'Masaka', 'Masaka City', 'Rakai', 'Sembabule'],
+    'Katonga': ['Butambala', 'Gomba', 'Mpigi'],
+    'Wamala': ['Kassanda', 'Kiboga', 'Kyankwanzi', 'Mityana', 'Mubende'],
+    'Savannah': ['Luwero', 'Nakaseke', 'Nakasongola'],
+    'Sezibwa': ['Buikwe', 'Buvuma', 'Kayunga'],
+    'KMP East': ['Mukono'],
+    'KMP South': ['Kampala'],
+    'KMP North': ['Wakiso'],
+    'West Nile': ['Arua', 'Arua City', 'Koboko', 'Madi-Okollo', 'Maracha', 'Nebbi', 'Pakwach', 'Terego', 'Zombo'],
+    'North West Nile': ['Adjumani', 'Moyo', 'Obongi', 'Yumbe'],
+    'East Aswa': ['Agago', 'Kitgum', 'Lamwo', 'Pader'],
+    'West Aswa': ['Amuru', 'Gulu', 'Gulu City', 'Nwoya', 'Omoro'],
+    'North Kyoga': ['Alebtong', 'Amolatar', 'Apac', 'Dokolo', 'Kole', 'Kwania', 'Lira', 'Lira City', 'Otuke', 'Oyam'],
+    'Kidepo': ['Abim', 'Kaabong', 'Karenga', 'Kotido'],
+    'Mt. Moroto': ['Amudat', 'Moroto', 'Nabilatuk', 'Nakapiripirit', 'Napak'],
+    'East Kyoga': ['Amuria', 'Bukedea', 'Kaberamaido', 'Kalaki', 'Kapelebyong', 'Katakwi', 'Kumi', 'Ngora', 'Serere', 'Soroti', 'Soroti City'],
+    'Sipi': ['Bukwo', 'Kapchorwa', 'Kween'],
+    'Elgon': ['Bududa', 'Bulambuli', 'Manafwa', 'Mbale', 'Mbale City', 'Namisindwa', 'Sironko'],
+    'Bukedi South': ['Busia', 'Butaleja', 'Tororo'],
+    'Bukedi North': ['Budaka', 'Butebo', 'Kibuku', 'Pallisa'],
+    'Busoga East': ['Bugiri', 'Bugweri', 'Iganga', 'Mayuge', 'Namayingo', 'Namutumba'],
+    'Busoga North': ['Buyende', 'Kaliro', 'Kamuli', 'Luuka'],
+    'Kiira': ['Jinja', 'Jinja City'],
 }
 
 # The local boundary file contains every district and city authority. These
@@ -65,32 +97,34 @@ DISTRICTS_BY_REGION = {
 # coordinate table, while keeping each district inside its real police region.
 DISTRICT_ALIASES = {
     'Sembabule': 'Ssembabule',
-    'Kibaale': 'Kibaale',
-    'Nakasongola': 'Nakasongola',
+    'Luweero': 'Luwero',
     'Kampala City': 'Kampala',
 }
 
+# Fallback for districts not explicitly listed in DISTRICTS_BY_REGION.
+# Mapped to the 2024 UPF policing regions.
 SUBREGION_TO_REGION = {
-    'Acholi': 'Aswa East',
+    'Acholi': 'East Aswa',
     'Ankole': 'Rwizi',
-    'Buganda': 'Central',
+    'Buganda': 'Sezibwa',
     'Bugisu': 'Elgon',
-    'Bukedi': 'Elgon',
+    'Bukedi': 'Bukedi South',
     'Bunyoro': 'Albertine',
     'Busoga': 'Busoga East',
-    'Kampala': 'Kampala Metropolitan',
-    'Karamoja': 'Karamoja',
-    'Kigezi': 'Greater Bushenyi',
+    'Kampala': 'KMP South',
+    'Karamoja': 'Mt. Moroto',
+    'Kigezi': 'Kigezi',
     'Lango': 'North Kyoga',
-    'Madi': 'Aswa West',
-    'Rwenzori': 'Albertine',
-    'Sebei': 'Elgon',
-    'Teso': 'Elgon',
-    'Tooro': 'Albertine',
-    'West Nile': 'Aswa West',
+    'Madi': 'North West Nile',
+    'Rwenzori': 'Rwenzori East',
+    'Sebei': 'Sipi',
+    'Teso': 'East Kyoga',
+    'Tooro': 'Rwenzori West',
+    'West Nile': 'West Nile',
 }
 
-KIDEPO_DISTRICTS = {'Kitgum', 'Agago', 'Pader', 'Lamwo'}
+# Districts that belong to the Kidepo policing region in the 2024 scheme.
+KIDEPO_DISTRICTS = {'Abim', 'Kaabong', 'Karenga', 'Kotido'}
 
 # City divisions and large municipal policing areas. These become real
 # divisional stations, so the map and reports show division-level detail.

@@ -1,8 +1,8 @@
-{% extends 'base.html' %}
+﻿{% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Crime Map – CDCAS{% endblock %}
-{% block page_title %}Crime Incident Map – Uganda{% endblock %}
+{% block title %}Crime Map ΓÇô CDCAS{% endblock %}
+{% block page_title %}Crime Incident Map ΓÇô Uganda{% endblock %}
 
 {% block extra_head %}
 <!-- Leaflet and plugins are served locally so the interface works without a CDN. -->
@@ -12,8 +12,24 @@
 {% endblock %}
 
 {% block content %}
-<!-- ── Map toolbar ───────────────────────────────────────────────── -->
+<!-- ΓöÇΓöÇ Map toolbar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ -->
 <div class="map-toolbar">
+  <div class="map-row" style="padding-bottom:.35rem;border-bottom:1px solid #eef2f7;margin-bottom:.35rem;">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="text-muted small fw-semibold"><i class="bi bi-shield-lock me-1"></i>Your area:</span>
+      {% if user_scope.is_national %}
+        <span class="badge" style="background:#1B3A6B;">National coverage</span>
+        <span class="text-muted small">All Uganda Police regions are shown (clear demarcation). Select a region to focus.</span>
+      {% elif user_scope.region %}
+        <span class="badge" style="background:#1B3A6B;">{{ user_scope.region }} Region</span>
+        {% if user_scope.district %}<span class="badge bg-secondary">{{ user_scope.district }} District</span>{% endif %}
+        {% if user_scope.station %}<span class="badge bg-light text-dark border">{{ user_scope.station }}</span>{% endif %}
+        <span class="text-muted small">The map is focused on your assigned area of responsibility.</span>
+      {% else %}
+        <span class="text-muted small">No area assigned. Contact an administrator.</span>
+      {% endif %}
+    </div>
+  </div>
   <div class="map-row">
     <div class="d-flex gap-1 align-items-center flex-wrap">
       <span class="text-muted small fw-semibold">Layer:</span>
@@ -88,7 +104,7 @@
     <input type="date" id="filterTo" class="form-control form-control-sm map-filter" title="Reported to" onchange="applyFilters(true)">
 
     <input type="search" id="filterSearch" class="form-control form-control-sm map-search"
-           placeholder="Search case, victim, place…" oninput="applyFilters(false)"
+           placeholder="Search case, victim, placeΓÇª" oninput="applyFilters(false)"
            onkeydown="if(event.key==='Enter'){event.preventDefault();applyFilters(true);}">
 
     <button onclick="resetFilters()" class="btn btn-sm btn-outline-secondary">
@@ -112,11 +128,11 @@
   </div>
 
   <div class="map-row" style="padding-top:.35rem;border-top:none;margin-top:.15rem;">
-    <span class="map-status" id="mapStatus">Loading map…</span>
+    <span class="map-status" id="mapStatus">Loading mapΓÇª</span>
   </div>
 </div>
 
-<!-- ── Map ───────────────────────────────────────────────────────── -->
+<!-- ΓöÇΓöÇ Map ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ -->
 <div class="map-wrap">
   <div id="crimeMap"></div>
   <div class="map-offline-notice" id="offlineNotice">
@@ -125,12 +141,47 @@
 </div>
 {% endblock %}
 
+
+<style>
+  .region-label {
+    background: rgba(255,255,255,0.50);
+    border: 1px solid rgba(255,255,255,0.6);
+    box-shadow: none;
+    color: #102033;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.15px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    text-shadow: 0 1px 2px rgba(255,255,255,0.98), 0 0 8px rgba(255,255,255,0.98);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .region-label.leaflet-tooltip:before { display: none; }
+  .district-label {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #1f2f44;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 0;
+    text-shadow: 0 1px 2px rgba(255,255,255,1), 0 0 6px rgba(255,255,255,0.95), 0 0 2px rgba(255,255,255,1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .district-label.leaflet-tooltip:before { display: none; }
+  .zoom-hide-labels .district-label { display: none !important; }
+  .legend { background: rgba(255,255,255,.96); padding: 10px 12px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.12); line-height: 1.5; }
+  .legend-dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:middle; }
+  .police-region-legend { max-height: 320px; overflow-y: auto; }
+</style>
 {% block extra_js %}
 <script src="{% static 'leaflet/leaflet.js' %}"></script>
 <script src="{% static 'vendor/leaflet/leaflet.markercluster.js' %}"></script>
 <script src="{% static 'vendor/leaflet/leaflet-heat.js' %}"></script>
 <script id="crimeMapData" type="application/json">
-{"cases": {{ cases_json|safe }}, "stations": {{ stations_json|safe }}, "district_agg": {{ district_agg_json|safe }}, "hotspots": {{ hotspots_json|safe }}, "plans": {{ plans_json|safe }}, "initial_filters": {{ initial_filters_json|safe }}, "tile_url_template": "{{ tile_url_template|escapejs }}", "case_url_base": "{{ case_url_base|escapejs }}"}
+{"cases": {{ cases_json|safe }}, "stations": {{ stations_json|safe }}, "district_agg": {{ district_agg_json|safe }}, "hotspots": {{ hotspots_json|safe }}, "plans": {{ plans_json|safe }}, "initial_filters": {{ initial_filters_json|safe }}, "user_scope": {{ user_scope_json|safe }}, "tile_url_template": "{{ tile_url_template|escapejs }}", "case_url_base": "{{ case_url_base|escapejs }}"}
 </script>
 <script>
 (function () {
@@ -142,7 +193,43 @@
   var OFFLINE_TILE = "{% static 'img/offline_tile.png' %}";
   var UGANDA_GEOJSON = "{% static 'geo/uganda.json' %}";
   var REGIONS_GEOJSON = "{% static 'geo/uganda_regions.json' %}";
+  var POLICE_REGIONS_GEOJSON = "{% static 'geo/uganda_police_regions.json' %}";
   var DISTRICTS_GEOJSON = "{% static 'geo/uganda_districts.json' %}";
+
+  // Colors for Uganda Police regions (matches user-provided policing regions list).
+  // Adjust hex values here to match the official UPF palette exactly.
+  var POLICE_REGION_COLORS = {
+    'Albertine': '#2f6fb3',
+    'East Aswa': '#7aa6d6',
+    'West Aswa': '#4f8fcb',
+    'Bukedi North': '#f2a65a',
+    'Bukedi South': '#e76f51',
+    'Busoga East': '#2a9d8f',
+    'Busoga North': '#8ab17d',
+    'East Kyoga': '#b7d36a',
+    'Elgon': '#d4a373',
+    'Greater Bushenyi': '#6b8e5a',
+    'Greater Masaka': '#e9c46a',
+    'Katonga': '#f4a261',
+    'Kidepo': '#9cc5e8',
+    'Kigezi': '#7b9e6b',
+    'Kiira': '#5bb7a5',
+    'KMP East': '#f28482',
+    'KMP North': '#e56b6f',
+    'KMP South': '#c44536',
+    'Mt. Moroto': '#a7c7e7',
+    'North Kyoga': '#8fbcd4',
+    'North West Nile': '#6fa3a0',
+    'Rwenzori East': '#90be6d',
+    'Rwenzori West': '#43aa8b',
+    'Rwizi': '#dda15e',
+    'Savannah': '#cdb4db',
+    'Sipi': '#b5838d',
+    'Sezibwa': '#84a59d',
+    'Wamala': '#f6bd60',
+    'West Nile': '#577590'
+  };
+  function policeRegionColor(name) { return POLICE_REGION_COLORS[name] || '#64748b'; }
 
   var raw;
   try {
@@ -157,6 +244,7 @@
   var hotspotsData = raw.hotspots || [];
   var plansData = raw.plans || [];
   var initial = raw.initial_filters || {};
+  var userScope = raw.user_scope || {};
   var TILE_TEMPLATE = raw.tile_url_template || '';
   var CASE_URL_BASE = raw.case_url_base || '/crimes/cases/';
 
@@ -171,7 +259,7 @@
     return;
   }
 
-  // ── Utilities ───────────────────────────────────────────────────
+  // ΓöÇΓöÇ Utilities ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function esc(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -195,15 +283,29 @@
   var HOTSPOT_COLORS = { low: '#10b981', medium: '#f59e0b', high: '#ef4444', critical: '#7f1d1d' };
   var PLAN_COLORS = { high: '#7c3aed', medium: '#a855f7', low: '#c4b5fd' };
 
-  // ── Map and basemaps ────────────────────────────────────────────
+  // ΓöÇΓöÇ Map and basemaps ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   var map = L.map('crimeMap', {
     zoomControl: true,
     preferCanvas: true,
     minZoom: 3,
-    maxZoom: 18
+    maxZoom: 18,
+    attributionControl: false
   }).setView([1.3733, 32.2903], 7);
 
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+  function updateLabelVisibility() {
+    var el = map.getContainer();
+    if (!el) return;
+    // Show district names when zoomed in enough to read them clearly.
+    if (map.getZoom() >= 8) {
+      el.classList.remove('zoom-hide-labels');
+    } else {
+      el.classList.add('zoom-hide-labels');
+    }
+  }
+  map.on('zoomend', updateLabelVisibility);
+  updateLabelVisibility();
 
   function tileLayer(style, attribution) {
     var url = TILE_TEMPLATE.replace('{style}', style);
@@ -219,10 +321,10 @@
     return layer;
   }
 
-  var basePositron = tileLayer('positron', '© OpenStreetMap contributors © CARTO');
-  var baseVoyager = tileLayer('voyager', '© OpenStreetMap contributors © CARTO');
-  var baseDark = tileLayer('dark', '© OpenStreetMap contributors © CARTO');
-  var baseSatellite = tileLayer('satellite', 'Imagery © Esri, Maxar, Earthstar Geographics');
+  var basePositron = tileLayer('positron', '');
+  var baseVoyager = tileLayer('voyager', '');
+  var baseDark = tileLayer('dark', '');
+  var baseSatellite = tileLayer('satellite', '');
   basePositron.addTo(map);
 
   // The tile proxy always answers (a local grey tile when offline), so the map
@@ -266,48 +368,171 @@
 
   // Local boundary geometry gives the map context even when no tile can load.
   var nationalLayer = L.layerGroup().addTo(map);
-  var regionLayer = L.layerGroup().addTo(map);
+  var regionLayer = L.layerGroup().addTo(map); // police regions (coloured)
   var districtLayer = L.layerGroup();
   var boundariesReady = false;
+  var policeRegionLayers = {};
+  var districtFeatureLayers = {};
+
+  function normalizeName(value) { return String(value || '').trim().toLowerCase(); }
+  function isAssignedRegion(name) { return userScope.region && normalizeName(name) === normalizeName(userScope.region); }
+  function isAssignedDistrict(name) { return userScope.district && normalizeName(name) === normalizeName(userScope.district); }
+
+  function regionStyle(feature) {
+    var name = (feature.properties && feature.properties.police_region) || '';
+    var assigned = isAssignedRegion(name);
+    var selectedName = (document.getElementById('filterRegion') || {}).value || '';
+    var selected = selectedName && normalizeName(selectedName) === normalizeName(name);
+    return {
+      color: selected ? '#0b1f33' : (assigned ? '#0b1f33' : '#334a61'),
+      weight: selected ? 3.4 : (assigned ? 2.8 : 1.8),
+      fillColor: policeRegionColor(name),
+      fillOpacity: selected ? 0.58 : (assigned ? 0.46 : 0.34),
+      opacity: 1
+    };
+  }
+
+  function districtStyle(feature) {
+    var props = feature.properties || {};
+    var assigned = isAssignedDistrict(props.district);
+    var selectedDistrict = (document.getElementById('filterDistrict') || {}).value || '';
+    var selected = selectedDistrict && normalizeName(selectedDistrict) === normalizeName(props.district || '');
+    return {
+      color: selected ? '#0b1f33' : (assigned ? '#0b1f33' : '#64748b'),
+      weight: selected ? 2.2 : (assigned ? 1.6 : 0.8),
+      fillColor: assigned ? policeRegionColor(props.police_region || props.region || '') : '#1B3A6B',
+      fillOpacity: selected ? 0.18 : (assigned ? 0.14 : 0.02),
+      opacity: selected ? 1 : (assigned ? 0.9 : 0.55)
+    };
+  }
+
+  function refreshRegionStyles() {
+    Object.keys(policeRegionLayers).forEach(function (name) {
+      var layer = policeRegionLayers[name];
+      if (layer && layer.setStyle && layer.feature) layer.setStyle(regionStyle(layer.feature));
+    });
+  }
+
+  function focusAssignedArea() {
+    var districtName = (document.getElementById('filterDistrict') || {}).value || userScope.district || '';
+    var regionName = (document.getElementById('filterRegion') || {}).value || userScope.region || '';
+
+    if (districtName) {
+      var dLayer = districtFeatureLayers[normalizeName(districtName)];
+      if (dLayer && dLayer.getBounds) {
+        map.fitBounds(dLayer.getBounds().pad(0.15), { maxZoom: 11 });
+        if (dLayer.openPopup) dLayer.openPopup();
+        return true;
+      }
+    }
+    if (regionName) {
+      var found = policeRegionLayers[normalizeName(regionName)] || policeRegionLayers[regionName];
+      if (!found) {
+        Object.keys(policeRegionLayers).forEach(function (k) {
+          if (normalizeName(k) === normalizeName(regionName)) found = policeRegionLayers[k];
+        });
+      }
+      if (found && found.getBounds) {
+        map.fitBounds(found.getBounds().pad(0.08), { maxZoom: 9 });
+        return true;
+      }
+    }
+    if (userScope.station_lat != null && userScope.station_lon != null) {
+      map.setView([userScope.station_lat, userScope.station_lon], 12);
+      return true;
+    }
+    return false;
+  }
 
   function loadBoundaries() {
     fetch(UGANDA_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
-      L.geoJSON(data, {
-        style: { color: '#0d2444', weight: 2.2, fill: false, opacity: .85 }
-      }).addTo(nationalLayer);
+      L.geoJSON(data, { style: { color: '#0d2444', weight: 2.4, fill: false, opacity: .9 } }).addTo(nationalLayer);
     }).catch(function () {});
 
-    fetch(REGIONS_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
+    // Uganda Police regions - coloured demarcation (per provided list).
+    fetch(POLICE_REGIONS_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
       L.geoJSON(data, {
-        style: { color: '#1B3A6B', weight: 1.2, fillColor: '#1B3A6B', fillOpacity: .03, opacity: .55 },
+        style: regionStyle,
         onEachFeature: function (feature, layer) {
-          if (feature.properties && feature.properties.region) {
-            layer.bindTooltip(esc(feature.properties.region), { sticky: true });
-          }
+          var name = (feature.properties && feature.properties.police_region) || 'Region';
+          policeRegionLayers[name] = layer;
+          policeRegionLayers[normalizeName(name)] = layer;
+          // Region popup (name shown on click/hover only; no permanent labels to avoid clutter).
+          layer.bindPopup('<div style="font-weight:800;color:#0d2444;margin-bottom:2px">' + esc(name) + '</div><div style="font-size:12px;color:#64748b">Uganda Police region</div>');
+          layer.on('mouseover', function () {
+            layer.setStyle({ weight: 3.2, fillOpacity: 0.54 });
+            if (layer.bringToFront) layer.bringToFront();
+          });
+          layer.on('mouseout', function () { policeRegionLayer.resetStyle(layer); });
+          layer.on('click', function () {
+            var regionSelect = document.getElementById('filterRegion');
+            if (regionSelect) {
+              var hasOption = Array.prototype.slice.call(regionSelect.options).some(function (o) { return o.value === name; });
+              if (hasOption) { regionSelect.value = name; onRegionChange(); }
+            }
+            if (map) map.fitBounds(layer.getBounds(), { padding: [20, 20], maxZoom: 9 });
+            layer.openPopup();
+          });
         }
       }).addTo(regionLayer);
-    }).catch(function () {});
+      refreshRegionStyles();
+      focusAssignedArea();
+      renderPoliceRegionLegend();
+    }).catch(function () {
+      // Fallback to the 4 geographic regions if police-region file is missing.
+      fetch(REGIONS_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
+        L.geoJSON(data, {
+          style: { color: '#1B3A6B', weight: 1.2, fillColor: '#1B3A6B', fillOpacity: .03, opacity: .55 },
+          onEachFeature: function (feature, layer) {
+            if (feature.properties && feature.properties.region) layer.bindTooltip(esc(feature.properties.region), { sticky: true });
+          }
+        }).addTo(regionLayer);
+      }).catch(function () {});
+    });
 
     fetch(DISTRICTS_GEOJSON).then(function (r) { return r.json(); }).then(function (data) {
       L.geoJSON(data, {
-        style: { color: '#94a3b8', weight: .7, fillColor: '#1B3A6B', fillOpacity: .018, opacity: .6 },
+        style: districtStyle,
         onEachFeature: function (feature, layer) {
           var props = feature.properties || {};
-          layer.bindTooltip(esc(props.district || ''), { sticky: true });
-          if (props.district) {
-            layer.bindPopup(
-              '<div><b>' + esc(props.district) + '</b><br>' +
-              '<span style="color:#64748b;">' + esc(props.region || '') + ' region</span></div>'
-            );
+          var dName = props.district || '';
+          if (dName) districtFeatureLayers[normalizeName(dName)] = layer;
+          // Permanent district name label for clear demarcation.
+          if (dName) {
+            layer.bindTooltip(esc(dName), {
+              permanent: true,
+              direction: 'center',
+              className: 'district-label',
+              opacity: 1
+            });
           }
+          layer.bindPopup(
+            '<div style="font-weight:800;color:#0d2444;margin-bottom:2px">' + esc(dName || 'Unknown district') + '</div>' +
+            '<div style="font-size:12px;color:#64748b">District</div>' +
+            (props.region ? '<div style="font-size:12px;color:#64748b">Geographic region: ' + esc(props.region) + '</div>' : '') +
+            (props.subregion ? '<div style="font-size:11px;color:#94a3b8">' + esc(props.subregion) + '</div>' : '')
+          );
+          layer.on('mouseover', function () {
+            layer.setStyle({ weight: 2.2, fillOpacity: 0.18, opacity: 1 });
+            if (layer.bringToFront) layer.bringToFront();
+          });
+          layer.on('mouseout', function () { layer.setStyle(districtStyle(feature)); });
+          layer.on('click', function () {
+            var districtSelect = document.getElementById('filterDistrict');
+            if (districtSelect) {
+              var hasOption = Array.prototype.slice.call(districtSelect.options).some(function (o) { return o.value === dName; });
+              if (hasOption) { districtSelect.value = dName; applyFilters(true); }
+            }
+          });
         }
       }).addTo(districtLayer);
       boundariesReady = true;
+      focusAssignedArea();
     }).catch(function () {});
   }
   loadBoundaries();
 
-  // ── Layers ──────────────────────────────────────────────────────
+  // ΓöÇΓöÇ Layers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   var crimeLayer = (typeof L.markerClusterGroup === 'function')
     ? L.markerClusterGroup({ maxClusterRadius: 42, showCoverageOnHover: false })
     : L.layerGroup();
@@ -338,7 +563,7 @@
   districtLayer.addTo(map);
   stationLayer.addTo(map);
 
-  // ── Crime markers ──────────────────────────────────────────────
+  // ΓöÇΓöÇ Crime markers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function popupHtml(c) {
     var lines = [];
     lines.push('<div class="popup-title">' + esc(c.case_number) + '</div>');
@@ -382,7 +607,7 @@
     });
   }
 
-  // ── Heatmap ────────────────────────────────────────────────────
+  // ΓöÇΓöÇ Heatmap ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function renderHeatmap(data) {
     if (heatLayer) {
       map.removeLayer(heatLayer);
@@ -401,7 +626,7 @@
     if (currentLayer === 'heatmap' || currentLayer === 'both') heatLayer.addTo(map);
   }
 
-  // ── District bubbles ───────────────────────────────────────────
+  // ΓöÇΓöÇ District bubbles ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function renderBubbles(data) {
     bubbleLayer.clearLayers();
     var groups = {};
@@ -438,11 +663,11 @@
     });
   }
 
-  // ── Stations ───────────────────────────────────────────────────
+  // ΓöÇΓöÇ Stations ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   var stationIcon = L.divIcon({
     html: '<div style="background:#1B3A6B;color:#D4A017;width:24px;height:24px;border-radius:50%;' +
       'display:flex;align-items:center;justify-content:center;font-size:13px;' +
-      'border:2px solid #D4A017;box-shadow:0 2px 6px rgba(0,0,0,.3);">🏛</div>',
+      'border:2px solid #D4A017;box-shadow:0 2px 6px rgba(0,0,0,.3);">≡ƒÅ¢</div>',
     className: '', iconSize: [24, 24], iconAnchor: [12, 12]
   });
   stationsData.forEach(function (s) {
@@ -456,7 +681,7 @@
   });
   setText('stationCount', stationsData.length);
 
-  // ── Intelligence layers ────────────────────────────────────────
+  // ΓöÇΓöÇ Intelligence layers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   // Build once so the toolbar counters are populated before the layer is shown.
   // (renderIntel is declared below and called after its definition.)
   function renderIntel(region, district, category) {
@@ -476,8 +701,8 @@
       });
       circle.bindPopup(
         '<div><b style="color:' + color + ';">' + esc((h.level || 'risk').toUpperCase()) + ' HOTSPOT</b><br>' +
-        '<b>' + esc(h.district || h.region) + '</b> · ' + esc(h.region) + '<br>' +
-        'Leading offence: ' + esc(h.category || '—') + '<br>' +
+        '<b>' + esc(h.district || h.region) + '</b> ┬╖ ' + esc(h.region) + '<br>' +
+        'Leading offence: ' + esc(h.category || 'ΓÇö') + '<br>' +
         'Risk score: <b>' + esc(h.risk) + '/100</b><br>' +
         'Predicted: ' + esc(h.predicted) + ' cases (next 90 days)<br>' +
         'Confidence: ' + esc(h.confidence) + '%' +
@@ -503,16 +728,16 @@
       var icon = L.divIcon({
         html: '<div style="background:' + color + ';color:#fff;width:26px;height:26px;border-radius:50%;' +
           'display:flex;align-items:center;justify-content:center;border:2px solid #fff;' +
-          'box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:12px;">🕒</div>',
+          'box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:12px;">≡ƒòÆ</div>',
         className: '', iconSize: [26, 26], iconAnchor: [13, 13]
       });
       L.marker([p.lat, p.lon], { icon: icon })
         .bindPopup(
           '<div><b style="color:' + color + ';">PATROL WINDOW</b><br>' +
           '<b>' + esc(p.district) + '</b><br>' +
-          esc(p.day) + ' · ' + esc(p.window) + '<br>' +
+          esc(p.day) + ' ┬╖ ' + esc(p.window) + '<br>' +
           'Focus: ' + esc(p.category || 'General patrol') + '<br>' +
-          'Confidence: ' + esc(p.confidence) + '% · ' + esc(p.priority) + ' priority</div>'
+          'Confidence: ' + esc(p.confidence) + '% ┬╖ ' + esc(p.priority) + ' priority</div>'
         )
         .addTo(patrolLayer);
       planCount += 1;
@@ -550,7 +775,7 @@
     }
   }
 
-  // ── Filtering ──────────────────────────────────────────────────
+  // ΓöÇΓöÇ Filtering ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function allDistrictOptions() {
     var select = document.getElementById('filterDistrict');
     if (!select) return [];
@@ -578,6 +803,7 @@
 
   function onRegionChange() {
     refreshDistrictOptions();
+    refreshRegionStyles();
     applyFilters(true);
   }
 
@@ -635,12 +861,12 @@
       : '<strong>' + filteredData.length.toLocaleString() + '</strong> of ' +
         total.toLocaleString() + ' mapped cases match the filters';
     if (statusEl) {
-      statusEl.innerHTML = scopeText + (currentScope !== 'country' ? ' · ' + currentScope + ' view' : '');
+      statusEl.innerHTML = scopeText + (currentScope !== 'country' ? ' ┬╖ ' + currentScope + ' view' : '');
     }
     if (autoFit) fitSelection();
   }
 
-  // ── Scope and framing ──────────────────────────────────────────
+  // ΓöÇΓöÇ Scope and framing ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function setScope(scope) {
     currentScope = scope;
     ['country', 'region', 'district'].forEach(function (name) {
@@ -662,7 +888,7 @@
     if (bounds.isValid()) map.fitBounds(bounds.pad(0.16), { maxZoom: 13 });
   }
 
-  // ── Layer toggle ───────────────────────────────────────────────
+  // ΓöÇΓöÇ Layer toggle ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function setLayer(mode) {
     currentLayer = mode;
     ['markers', 'heatmap', 'both'].forEach(function (name) {
@@ -686,13 +912,13 @@
     applyFilters(false);
   }
 
-  // ── Location, fullscreen, export ───────────────────────────────
+  // ΓöÇΓöÇ Location, fullscreen, export ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function locateMe() {
     if (!navigator.geolocation) {
       if (statusEl) statusEl.textContent = 'Location is not available in this browser.';
       return;
     }
-    if (statusEl) statusEl.textContent = 'Finding your location…';
+    if (statusEl) statusEl.textContent = 'Finding your locationΓÇª';
     navigator.geolocation.getCurrentPosition(function (position) {
       var lat = position.coords.latitude;
       var lon = position.coords.longitude;
@@ -743,7 +969,33 @@
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
   }
 
-  // ── Legend ─────────────────────────────────────────────────────
+  // ΓöÇΓöÇ Legend ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  // Police-region colour legend (built after boundaries load).
+  var policeLegend = L.control({ position: 'bottomleft' });
+  function renderPoliceRegionLegend() {
+    var names = Object.keys(POLICE_REGION_COLORS);
+    if (!names.length) return;
+    policeLegend.onAdd = function () {
+      var div = L.DomUtil.create('div', 'legend police-region-legend');
+      var html = '<div style="font-weight:700;color:#1e293b;margin-bottom:.35rem;">Uganda Police Regions</div>';
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;max-width:320px;">';
+      names.forEach(function (name) {
+        var assigned = isAssignedRegion(name);
+        html += '<div style="font-size:.72rem;white-space:nowrap;' + (assigned ? 'font-weight:700;color:#0d2444;' : 'color:#334155;') + '">' +
+          '<span class="legend-dot" style="background:' + policeRegionColor(name) + ';border:1px solid rgba(0,0,0,.15);"></span>' +
+          esc(name) + (assigned ? ' (yours)' : '') + '</div>';
+      });
+      html += '</div>';
+      html += '<div style="margin-top:.35rem;font-size:.68rem;color:#64748b;">Click a region to focus. Boundaries: UBOS districts grouped by police region.</div>';
+      div.innerHTML = html;
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.disableScrollPropagation(div);
+      return div;
+    };
+    try { policeLegend.remove(); } catch (e) {}
+    policeLegend.addTo(map);
+  }
   var legend = L.control({ position: 'bottomright' });
   legend.onAdd = function () {
     var div = L.DomUtil.create('div', 'legend');
@@ -756,14 +1008,14 @@
       '<span class="legend-dot" style="background:#10b981;"></span> Closed<br>' +
       '<hr style="margin:5px 0;border-color:#e2e8f0;">' +
       '<span class="legend-dot" style="background:#1B3A6B;border:2px solid #D4A017;"></span> Police station<br>' +
-      '<span style="font-size:.7rem;color:#64748b;">Heatmap: blue → yellow → red = low → high<br>' +
-      'Predictions: circles = hotspots, 🕒 = patrol windows<br>' +
-      'Boundaries © UBOS · Tiles © OpenStreetMap / CARTO</span>';
+      '<span style="font-size:.7rem;color:#64748b;">Heatmap: blue ΓåÆ yellow ΓåÆ red = low ΓåÆ high<br>' +
+      'Predictions: circles = hotspots, ≡ƒòÆ = patrol windows<br>' +
+      'Boundaries (c) UBOS</span>';
     return div;
   };
   legend.addTo(map);
 
-  // ── Initial filters from the URL / assistant deep links ────────
+  // ΓöÇΓöÇ Initial filters from the URL / assistant deep links ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function applyInitialFilters() {
     if (initial.region) {
       var regionEl = document.getElementById('filterRegion');
@@ -799,7 +1051,20 @@
   applyInitialFilters();
   var hasInitialFilter = Object.keys(initial).some(function (key) { return initial[key]; });
   applyFilters(false);
-  if (hasInitialFilter) fitSelection(); else map.fitBounds(L.latLngBounds([[-1.6, 29.4], [4.4, 35.2]]));
+  // Prefer the officer's assigned area (or any explicit filter). focusAssignedArea()
+  // also runs when boundary GeoJSON loads; this handles the case where data points exist.
+  var focused = false;
+  if (hasInitialFilter) {
+    fitSelection();
+    focused = filteredData.length > 0;
+  }
+  if (!focused) {
+    // If there are no mapped points, keep the whole country in view until
+    // boundaries load and focusAssignedArea() zooms to the assigned region.
+    if (!focusAssignedArea()) {
+      map.fitBounds(L.latLngBounds([[-1.6, 29.4], [4.4, 35.2]]));
+    }
+  }
 
   // Expose the handful of functions used by toolbar buttons.
   window.setLayer = setLayer;
