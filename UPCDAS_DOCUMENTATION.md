@@ -350,12 +350,13 @@ Sub-district divisions used for fine-grained location tagging.
 
 | Field | Type | Description |
 |---|---|---|
-| `name` | CharField (unique) | Category name (e.g., Homicide) |
-| `code` | CharField | Short code |
+| `name` | CharField (unique) | APP 111 section name (e.g., Homicides) |
+| `code` | CharField | Short code (e.g., `APP01`) |
 | `severity` | CharField | `low`, `medium`, `high`, `critical` |
+| `order` | PositiveSmallIntegerField | Display order of the APP 111 section |
 | `description` | TextField | Narrative description |
 
-27 default categories are seeded, including: Homicide, Defilement, Robbery, Corruption, Cybercrime, Terrorism, Domestic Violence, and more.
+The catalogue follows the Uganda Police **APP 111: Crime by Crime** return: 13 sections (Homicides, Economic Crimes, Sex-related Offences, Child-related Offences, Breakings, Thefts, Robberies, Assaults, Other Crimes in General, Terrorism, Political/Media Offences, Narcotics/Drugs and Other Laws) containing 101 specific crimes. Each specific crime is an `Offence` row carrying its APP 111 serial `number` and the law usually cited.
 
 ---
 
@@ -783,11 +784,11 @@ Populates the database with clearly marked synthetic Ugandan demonstration data:
 | Regions | 15 Uganda Police Force regions |
 | Districts | All 146 districts and city authorities from the bundled boundary catalogue |
 | Police Stations | 699 district, divisional, and police-post records with Uganda coordinates |
-| Crime Categories | 25 categories and 27 offences |
+| Crime Catalogue | 13 APP 111 sections and 101 specific crimes |
 | Users | 1 superuser (`admin`) + 3 role-demo users |
 | Crime Cases | 20,000 synthetic cases by default, distributed across all districts and divisions over five years |
 
-Case numbers start with `DEMO-` and narratives are marked as synthetic. The command appends cases on each run; use `--cases`, `--years`, `--end-date`, and `--seed` to control the generated dataset. The case count must be at least the number of districts to guarantee nationwide coverage. `--flush` clears existing crime and geographic reference data before reseeding; use it only when intentionally replacing a demo database.
+Case numbers start with `DEMO-` and narratives are marked as synthetic. On an existing database the command also migrates cases from the old ad-hoc catalogue into the matching APP 111 section/specific crime before removing the old entries. It then appends cases on each run; use `--cases`, `--years`, `--end-date`, and `--seed` to control the generated dataset. The case count must be at least the number of districts to guarantee nationwide coverage. `--flush` clears existing crime and geographic reference data before reseeding; use it only when intentionally replacing a demo database.
 
 After seeding, train and refresh the intelligence models with:
 

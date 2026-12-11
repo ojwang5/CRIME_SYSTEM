@@ -12,7 +12,8 @@
         <span class="case-chip">{{ case.case_number }}</span>
         <span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span>
       </div>
-      <h4 class="fw-bold mb-1">{{ case.category.name }}</h4>
+      <h4 class="fw-bold mb-1">{{ case.offence.name|default:case.category.name }}</h4>
+      <div class="text-muted mb-1" style="font-size:.78rem;">{{ case.category.name }}</div>
       <div class="text-muted" style="font-size:.84rem;">
         <i class="bi bi-building me-1"></i>{{ case.station.name }}
         <span class="mx-2">·</span>

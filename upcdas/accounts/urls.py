@@ -12,4 +12,6 @@ urlpatterns = [
     path('users/create/',           views.UserCreateView.as_view(),    name='user_create'),
     path('users/<int:pk>/edit/',    views.UserUpdateView.as_view(),    name='user_edit'),
     path('users/<int:pk>/',         views.UserDetailView.as_view(),    name='user_detail'),
+    path('ajax/districts/',         views.districts_by_region,         name='districts_by_region'),
+    path('ajax/stations/',          views.stations_by_area,            name='stations_by_area'),
 ]

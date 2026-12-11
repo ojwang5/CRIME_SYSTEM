@@ -3,12 +3,13 @@ from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib import messages
+from django.http import JsonResponse
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
 from .models import INTELLIGENCE_SECTIONS, User
 from .forms import LoginForm, UserCreateForm, UserUpdateForm
-from core.models import ActivityLog
+from core.models import ActivityLog, District, PoliceStation
 from core.services import log_activity
 
 
@@ -167,3 +168,38 @@ class UserDetailView(UserViewerMixin, LoginRequiredMixin, DetailView):
             if key in profile_user.intelligence_section_keys
         ]
         return ctx
+
+
+@login_required
+def districts_by_region(request):
+    # Return districts for a region (used by user create/edit form).
+    from django.db.models import Q
+
+    region_id = request.GET.get('region_id')
+    qs = District.objects.select_related('region').order_by('name')
+    if region_id:
+        # Include districts that belong to the region OR host stations/divisions assigned to it
+        # (supports policing regions like KMP whose divisions cross district lines).
+        qs = qs.filter(Q(region_id=region_id) | Q(stations__region_id=region_id)).distinct()
+    data = [{'id': d.id, 'name': d.name, 'region_id': d.region_id} for d in qs]
+    return JsonResponse({'results': data})
+
+
+@login_required
+def stations_by_area(request):
+    # Return police stations/divisions for a region/district (used by user create/edit form).
+    from django.db.models import Q
+
+    region_id = request.GET.get('region_id')
+    district_id = request.GET.get('district_id')
+    qs = PoliceStation.objects.select_related('district', 'region').order_by('name')
+    if district_id and region_id:
+        # Strict to the selected policing region so divisions from other regions
+        # in the same district (e.g. KMP North vs KMP South) do not leak.
+        qs = qs.filter(district_id=district_id, region_id=region_id)
+    elif district_id:
+        qs = qs.filter(district_id=district_id)
+    elif region_id:
+        qs = qs.filter(region_id=region_id)
+    data = [{'id': s.id, 'name': s.name, 'district_id': s.district_id, 'region_id': s.region_id} for s in qs]
+    return JsonResponse({'results': data})

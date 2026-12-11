@@ -35,7 +35,7 @@ from ai_engine.services.sms_delivery import (
     SMSDeliveryError, apply_delivery_callback, send_alert_sms as dispatch_alert_sms,
 )
 from ai_engine.services.scoping import has_intelligence_section, scoped_cases
-from core.models import District
+from core.models import District, Region
 from crimes.models import CrimeCase, CrimeCategory
 
 LEVEL_COLORS = {'low': '#10b981', 'medium': '#f59e0b', 'high': '#ef4444', 'critical': '#7f1d1d'}
@@ -264,7 +264,7 @@ def case_list(request):
         return _deny(request)
 
     user = request.user
-    qs = scoped_cases(user).select_related('category', 'district', 'region', 'station')
+    qs = scoped_cases(user).select_related('category', 'offence', 'district', 'region', 'station')
     query = request.GET.get('q', '').strip()
     category_id = request.GET.get('category', '')
     district_id = request.GET.get('district', '')
@@ -334,7 +334,7 @@ def case_detail(request, pk):
 
     user = request.user
     case = get_object_or_404(
-        scoped_cases(user).select_related('category', 'district', 'region', 'station'),
+        scoped_cases(user).select_related('category', 'offence', 'district', 'region', 'station'),
         pk=pk,
     )
 
@@ -544,6 +544,42 @@ def patrol_planner(request):
         'evening': _plan_qs(request.user).filter(hour_start__gte=16).count(),
     }
 
+    # Area scope for the map: restrict to the officer's assigned region/district.
+    user = request.user
+    assigned_region = ''
+    assigned_district = ''
+    if user.is_regional and user.region_id:
+        assigned_region = user.region.name
+    elif user.is_district and user.district_id:
+        assigned_district = user.district.name
+        assigned_region = user.district.region.name if user.district.region_id else ''
+    elif user.is_station_registrar and user.station_id:
+        assigned_district = user.station.district.name if user.station.district_id else ''
+        assigned_region = user.station.region.name if user.station.region_id else ''
+
+    if user.is_super_admin or user.is_national:
+        regions = Region.objects.all()
+        districts = District.objects.select_related('region').all()
+    elif user.is_regional:
+        regions = Region.objects.filter(pk=user.region_id)
+        districts = District.objects.filter(region_id=user.region_id).select_related('region')
+    elif user.is_district:
+        regions = Region.objects.filter(districts__pk=user.district_id)
+        districts = District.objects.filter(pk=user.district_id).select_related('region')
+    else:
+        regions = Region.objects.none()
+        districts = District.objects.filter(pk=user.station.district_id) if (user.station_id and user.station.district_id) else District.objects.none()
+
+    user_scope = {
+        'role': getattr(user, 'role', ''),
+        'is_national': bool(user.is_super_admin or user.is_national),
+        'region': assigned_region,
+        'district': assigned_district,
+        'station': user.station.name if (user.is_station_registrar and user.station_id) else '',
+        'station_lat': float(user.station.latitude) if (user.is_station_registrar and user.station_id and user.station.latitude is not None) else None,
+        'station_lon': float(user.station.longitude) if (user.is_station_registrar and user.station_id and user.station.longitude is not None) else None,
+    }
+
     return render(request, 'intelligence/patrol.html', {
         'grouped_plans': grouped,
         'plans': plans,
@@ -553,6 +589,9 @@ def patrol_planner(request):
         'selected_priority': priority,
         'day_names': DAY_NAMES,
         'plans_json': json.dumps(map_plans),
+        'regions': regions,
+        'districts': districts,
+        'user_scope_json': json.dumps(user_scope, default=str),
     })
 
 
@@ -597,7 +636,9 @@ def offender_detail(request, pk):
     if not _guard(request.user, 'offenders'):
         return _deny(request)
     offender = get_object_or_404(_offender_qs(request.user), pk=pk)
-    cases = offender.prior_cases.select_related('category', 'district').order_by('-date_reported')
+    cases = offender.prior_cases.select_related(
+        'category', 'offence', 'district',
+    ).order_by('-date_reported')
     return render(request, 'intelligence/offender_detail.html', {
         'offender': offender,
         'cases': cases,

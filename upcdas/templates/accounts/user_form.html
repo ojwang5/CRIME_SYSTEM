@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
-{% block title %}User Form – CDCAS{% endblock %}
+{% block title %}{% if object %}Edit User{% else %}Create New User{% endif %} - CDCAS{% endblock %}
 {% block page_title %}{% if object %}Edit User{% else %}Create New User{% endif %}{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
@@ -13,4 +13,87 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const regionEl = document.getElementById('id_region');
+  const districtEl = document.getElementById('id_district');
+  const stationEl = document.getElementById('id_station');
+  if (!regionEl || !districtEl || !stationEl) return;
+
+  const districtsUrl = "{% url 'accounts:districts_by_region' %}";
+  const stationsUrl = "{% url 'accounts:stations_by_area' %}";
+
+  function setOptions(select, items, placeholder, selectedValue) {
+    const current = selectedValue != null ? String(selectedValue) : '';
+    select.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = placeholder;
+    select.appendChild(opt0);
+    (items || []).forEach(function (item) {
+      const opt = document.createElement('option');
+      opt.value = String(item.id);
+      opt.textContent = item.name;
+      if (current && String(item.id) === current) opt.selected = true;
+      select.appendChild(opt);
+    });
+    if (current && !Array.from(select.options).some(function (o) { return o.value === current; })) {
+      select.value = '';
+    }
+  }
+
+  async function loadDistricts(regionId, keepSelected) {
+    const selected = keepSelected ? districtEl.value : '';
+    const url = regionId ? (districtsUrl + '?region_id=' + encodeURIComponent(regionId)) : districtsUrl;
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const data = await res.json();
+    setOptions(districtEl, data.results || [], '---------', selected);
+  }
+
+  async function loadStations(regionId, districtId, keepSelected) {
+    const selected = keepSelected ? stationEl.value : '';
+    let url = stationsUrl;
+    const params = new URLSearchParams();
+    if (districtId) params.set('district_id', districtId);
+    else if (regionId) params.set('region_id', regionId);
+    const qs = params.toString();
+    if (qs) url += '?' + qs;
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const data = await res.json();
+    setOptions(stationEl, data.results || [], '---------', selected);
+  }
+
+  regionEl.addEventListener('change', async function () {
+    const regionId = regionEl.value;
+    try {
+      await loadDistricts(regionId, false);
+      await loadStations(regionId, '', false);
+    } catch (e) { /* keep current options on failure */ }
+  });
+
+  districtEl.addEventListener('change', async function () {
+    const regionId = regionEl.value;
+    const districtId = districtEl.value;
+    try {
+      await loadStations(regionId, districtId, false);
+    } catch (e) { /* keep current options on failure */ }
+  });
+
+  // Initial filter on page load (keeps current selections when editing).
+  (async function init() {
+    try {
+      const regionId = regionEl.value;
+      const districtId = districtEl.value;
+      await loadDistricts(regionId, true);
+      const districtNow = districtEl.value;
+      await loadStations(regionId, districtNow || districtId, true);
+    } catch (e) { /* keep server-rendered options on failure */ }
+  })();
+})();
+</script>
 {% endblock %}

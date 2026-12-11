@@ -41,8 +41,8 @@ CASE_COLUMNS = [
     ('Region', 'region', 'Central'),
     ('District', 'district', 'Kampala'),
     ('Station', 'station', 'Kampala District Headquarters'),
-    ('Offence', 'offence', 'Traffic Offence'),
-    ('Category', 'category', 'Speeding (exceeding posted speed limits)'),
+    ('Offence', 'offence', 'Thefts'),
+    ('Category', 'category', 'Theft of all kinds (General)'),
     ('Time Of Day', 'time_of_day', 'evening'),
     ('Weapon Type', 'weapon_type', 'none'),
     ('Status', 'status', 'open'),
@@ -75,17 +75,17 @@ CASE_COLUMNS = [
 ]
 
 CATEGORY_COLUMNS = [
-    ('Name', 'name', 'Road Traffic Offences'),
-    ('Code', 'code', 'RTO'),
+    ('Name', 'name', 'Thefts'),
+    ('Code', 'code', 'APP06'),
     ('Description', 'description', 'Sample description - replace with the real one.'),
     ('Severity', 'severity', 'medium'),
     ('Active', 'is_active', 'Yes'),
 ]
 
 OFFENCE_COLUMNS = [
-    ('Offence', 'crime_offence', 'Traffic Offence'),
-    ('Name', 'name', 'Sample traffic category'),
-    ('Penal Code', 'penal_code', 'TRSA S.99'),
+    ('Offence', 'crime_offence', 'Thefts'),
+    ('Name', 'name', 'Theft of all kinds (General)'),
+    ('Penal Code', 'penal_code', 'Penal Code Act Cap 120 S.254'),
     ('Description', 'description', 'Sample row - replace with the real one.'),
 ]
 
@@ -865,7 +865,7 @@ INSTRUCTIONS = {
         'One crime case per row. Keep the column headings in the first row.',
         'Required: Date Reported. Every case also needs an existing Station (or District) and an Offence.',
         'Dates accept YYYY-MM-DD (recommended) or DD/MM/YYYY. Times use HH:MM (24-hour).',
-        'Offence means the broad crime type (e.g. Traffic Offence). Category means the specific charge (e.g. Speeding).',
+        'Offence means the broad APP 111 section (e.g. Thefts). Category means the specific crime (e.g. Theft of all kinds (General)).',
         'Station, District, Region, Offence and Category are matched by name or code.',
         'If Station is supplied, District and Region are taken from it. You may leave all three blank only if District is supplied.',
         'Yes/No fields accept Yes/No, True/False or 1/0. Empty optional fields are allowed.',

@@ -82,7 +82,9 @@ def dashboard(request):
 
     most_region   = region_data[0]['region__name']   if region_data   else 'N/A'
     most_district = district_data[0]['district__name'] if district_data else 'N/A'
-    recent_cases  = base_qs.select_related('category', 'district', 'region').order_by('-created_at')[:10]
+    recent_cases  = base_qs.select_related(
+        'category', 'offence', 'district', 'region',
+    ).order_by('-created_at')[:10]
 
     return render(request, 'analytics/dashboard.html', {
         'total_cases': total_cases, 'this_month_cases': this_month_cases,

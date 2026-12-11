@@ -85,7 +85,7 @@ class CrimeCaseListView(LoginRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station').all()
+        qs = CrimeCase.objects.select_related('category', 'offence', 'district', 'region', 'station').all()
         user = self.request.user
         qs = scope_cases(qs, user)
 
@@ -165,7 +165,7 @@ class CrimeCaseUpdateView(CaseEditPermissionMixin, LoginRequiredMixin, UpdateVie
     template_name = 'crimes/case_form.html'
 
     def get_queryset(self):
-        qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station')
+        qs = CrimeCase.objects.select_related('category', 'offence', 'district', 'region', 'station')
         return scope_cases(qs, self.request.user)
 
     def get_form_kwargs(self):
@@ -193,7 +193,7 @@ class CrimeCaseDetailView(LoginRequiredMixin, DetailView):
     context_object_name = 'case'
 
     def get_queryset(self):
-        qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station')
+        qs = CrimeCase.objects.select_related('category', 'offence', 'district', 'region', 'station')
         return scope_cases(qs, self.request.user)
 
     def get_context_data(self, **kwargs):
@@ -348,17 +348,34 @@ def crime_map(request):
             score = 2
         return (score, name, code)
 
-    # One representative (central) station per district to avoid map congestion.
-    stations_by_district = {}
-    for s in stations_qs.values('name', 'code', 'latitude', 'longitude', 'district__name', 'district_id'):
-        key = s.get('district_id') or s.get('district__name') or s.get('name')
-        current = stations_by_district.get(key)
-        if current is None or _station_rank(s) < _station_rank(current):
-            stations_by_district[key] = s
-    stations_geo = [
-        {k: v for k, v in s.items() if k != 'district_id'}
-        for s in sorted(stations_by_district.values(), key=lambda x: ((x.get('district__name') or ''), (x.get('name') or '')))
-    ]
+    station_rows = list(
+        stations_qs.values('name', 'code', 'latitude', 'longitude', 'district__name', 'district_id')
+    )
+
+    # Show all division/stations when the user is scoped to a specific area
+    # (or has filtered to one) so they can access a given division/district.
+    # For national wide view, keep one representative station per district to
+    # avoid map congestion.
+    show_all_stations = bool(
+        user.is_station_registrar or user.is_district or user.is_regional
+        or request.GET.get('district') or request.GET.get('region')
+    )
+    if show_all_stations:
+        stations_geo = [
+            {k: v for k, v in s.items() if k != 'district_id'}
+            for s in sorted(station_rows, key=lambda x: ((x.get('district__name') or ''), (x.get('name') or '')))
+        ]
+    else:
+        stations_by_district = {}
+        for s in station_rows:
+            key = s.get('district_id') or s.get('district__name') or s.get('name')
+            current = stations_by_district.get(key)
+            if current is None or _station_rank(s) < _station_rank(current):
+                stations_by_district[key] = s
+        stations_geo = [
+            {k: v for k, v in s.items() if k != 'district_id'}
+            for s in sorted(stations_by_district.values(), key=lambda x: ((x.get('district__name') or ''), (x.get('name') or '')))
+        ]
 
     # District aggregates for district-level heatmap scope
     district_agg = list(

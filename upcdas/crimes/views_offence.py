@@ -25,7 +25,9 @@ class OffenceListView(SuperAdminMixin, LoginRequiredMixin, ListView):
     context_object_name = 'offences'
 
     def get_queryset(self):
-        qs = Offence.objects.select_related('category').order_by('category__name', 'name')
+        qs = Offence.objects.select_related('category').order_by(
+            'category__order', 'number', 'name',
+        )
         cat_id = self.request.GET.get('category')
         if cat_id:
             qs = qs.filter(category_id=cat_id)

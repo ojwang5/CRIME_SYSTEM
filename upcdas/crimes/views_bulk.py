@@ -45,8 +45,8 @@ IMPORT_META = {
     'categories': {
         'title': 'Bulk upload offences',
         'description': (
-            'Add or update the broad crime offences shown on the Offences page '
-            '(for example Traffic Offence, Theft or Assault).'
+            'Add or update the broad APP 111 sections shown on the Offences page '
+            '(for example Homicides, Thefts or Assaults).'
         ),
         'template_name': 'Offences',
         'back_url': 'crimes:category_list',
@@ -56,8 +56,8 @@ IMPORT_META = {
     'offences': {
         'title': 'Bulk upload categories',
         'description': (
-            'Add or update the specific categories/charges shown on the Categories '
-            'page (for example Speeding under Traffic Offence).'
+            'Add or update the specific crimes shown on the Categories page '
+            '(for example Theft of all kinds (General) under Thefts).'
         ),
         'template_name': 'Categories',
         'back_url': 'crimes:offence_list',

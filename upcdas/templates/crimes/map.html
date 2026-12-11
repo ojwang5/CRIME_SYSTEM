@@ -245,7 +245,7 @@
   var plansData = raw.plans || [];
   var initial = raw.initial_filters || {};
   var userScope = raw.user_scope || {};
-  var TILE_TEMPLATE = raw.tile_url_template || '';
+
   var CASE_URL_BASE = raw.case_url_base || '/crimes/cases/';
 
   if (typeof L === 'undefined') {
@@ -307,64 +307,29 @@
   map.on('zoomend', updateLabelVisibility);
   updateLabelVisibility();
 
-  function tileLayer(style, attribution) {
-    var url = TILE_TEMPLATE.replace('{style}', style);
-    var layer = L.tileLayer(url, {
-      attribution: attribution,
-      maxZoom: 18,
+    // Basemaps use Esri directly (same source as patrol map) — no API key/watermark.
+  function tileLayer(url, options) {
+    return L.tileLayer(url, Object.assign({
+      maxZoom: 19,
       minZoom: 3,
-      detectRetina: true,
       crossOrigin: true,
       errorTileUrl: OFFLINE_TILE
-    });
-    layer._upcdasStyle = style;
-    return layer;
+    }, options || {}));
   }
 
-  var basePositron = tileLayer('positron', '');
-  var baseVoyager = tileLayer('voyager', '');
-  var baseDark = tileLayer('dark', '');
-  var baseSatellite = tileLayer('satellite', '');
-  basePositron.addTo(map);
+  var baseStreet = tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+  var baseTopo = tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+  var baseSatellite = tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+  var baseHybridLabels = tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+  var baseSatelliteHybrid = L.layerGroup([baseSatellite, baseHybridLabels]);
+  baseStreet.addTo(map);
 
-  // The tile proxy always answers (a local grey tile when offline), so the map
-  // cannot tell from a tile error alone. Probe one tile and read the header the
-  // proxy sets when it had to fall back.
   function setOfflineNotice(offline) {
     if (offlineNotice) offlineNotice.style.display = offline ? 'block' : 'none';
   }
-  function probeBasemap(retry) {
-    if (!TILE_TEMPLATE) return Promise.resolve(false);
-    var probe = TILE_TEMPLATE
-      .replace('{style}', 'positron')
-      .replace('{z}', '5').replace('{x}', '17').replace('{y}', '19');
-    if (retry) probe += (probe.indexOf('?') === -1 ? '?' : '&') + 'retry=1';
-    return fetch(probe, { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (response) {
-        var offline = response.headers.get('X-Map-Offline') === '1';
-        setOfflineNotice(offline);
-        return !offline;
-      })
-      .catch(function () {
-        setOfflineNotice(!navigator.onLine);
-        return false;
-      });
-  }
-  function refreshBaseTiles() {
-    if (!TILE_TEMPLATE) return;
-    var token = '?v=' + Date.now();
-    [basePositron, baseVoyager, baseDark, baseSatellite].forEach(function (layer) {
-      layer.setUrl(TILE_TEMPLATE.replace('{style}', layer._upcdasStyle) + token, false);
-    });
-  }
   window.addEventListener('offline', function () { setOfflineNotice(true); });
-  window.addEventListener('online', function () {
-    // Retry the network once, then reload the tiles with a cache-busting token.
-    probeBasemap(true).then(function (online) {
-      if (online) refreshBaseTiles();
-    });
-  });
-  probeBasemap(true);
+  window.addEventListener('online', function () { setOfflineNotice(false); });
+  setOfflineNotice(!navigator.onLine);
 
   // Local boundary geometry gives the map context even when no tile can load.
   var nationalLayer = L.layerGroup().addTo(map);
@@ -414,13 +379,16 @@
   }
 
   function focusAssignedArea() {
+    var restricted = !userScope.is_national && (userScope.region || userScope.district || userScope.station);
     var districtName = (document.getElementById('filterDistrict') || {}).value || userScope.district || '';
     var regionName = (document.getElementById('filterRegion') || {}).value || userScope.region || '';
 
     if (districtName) {
       var dLayer = districtFeatureLayers[normalizeName(districtName)];
       if (dLayer && dLayer.getBounds) {
-        map.fitBounds(dLayer.getBounds().pad(0.15), { maxZoom: 11 });
+        var b = dLayer.getBounds().pad(0.08);
+        map.fitBounds(b, { maxZoom: 11 });
+        if (restricted) { map.setMaxBounds(b.pad(0.35)); map.setMinZoom(9); }
         if (dLayer.openPopup) dLayer.openPopup();
         return true;
       }
@@ -433,12 +401,15 @@
         });
       }
       if (found && found.getBounds) {
-        map.fitBounds(found.getBounds().pad(0.08), { maxZoom: 9 });
+        var rb = found.getBounds().pad(0.05);
+        map.fitBounds(rb, { maxZoom: 9 });
+        if (restricted) { map.setMaxBounds(rb.pad(0.2)); map.setMinZoom(7); }
         return true;
       }
     }
     if (userScope.station_lat != null && userScope.station_lon != null) {
-      map.setView([userScope.station_lat, userScope.station_lon], 12);
+      map.setView([userScope.station_lat, userScope.station_lon], 13);
+      if (restricted) { map.setMinZoom(10); }
       return true;
     }
     return false;
@@ -550,10 +521,10 @@
   var filteredData = casesData.slice();
 
   var baseMaps = {
-    'Positron (light)': basePositron,
-    'Voyager': baseVoyager,
-    'Dark Matter': baseDark,
-    'Satellite': baseSatellite
+    'Street map': baseStreet,
+    'Topographic': baseTopo,
+    'Satellite': baseSatellite,
+    'Satellite (labels)': baseSatelliteHybrid
   };
   var overlays = {
     'District boundaries': districtLayer,

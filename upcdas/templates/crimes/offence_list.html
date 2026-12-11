@@ -45,6 +45,7 @@
       >
     <div class="d-flex align-items-center gap-2">
       <i class="bi bi-tags-fill text-gold"></i>
+      <span class="badge bg-white-20">Section {{ group.grouper.order }}</span>
       <span class="fw-bold">{{ group.grouper.name }}</span>
       <span class="badge bg-white-20">{{ group.list|length }} category{{ group.list|length|pluralize }}</span>
     </div>
@@ -57,7 +58,8 @@
       <table class="table table-hover table-sm mb-0">
         <thead>
           <tr>
-            <th style="width:35%;">Category Name</th>
+            <th style="width:6%;">S/No.</th>
+            <th style="width:31%;">Category Name</th>
             <th style="width:15%;">Penal Code</th>
             <th>Description</th>
             <th class="text-end" style="width:120px;">Actions</th>
@@ -66,6 +68,7 @@
         <tbody>
           {% for offence in group.list %}
           <tr>
+            <td class="text-muted">{{ offence.number|default:"—" }}</td>
             <td class="fw-semibold">{{ offence.name }}</td>
             <td>
               {% if offence.penal_code %}

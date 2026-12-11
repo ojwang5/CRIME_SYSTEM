@@ -95,7 +95,10 @@
               <a href="{% url 'intelligence:case_detail' case.pk %}" class="fw-semibold text-decoration-none">{{ case.case_number }}</a>
               <div class="text-muted fs-72">{{ case.station.name }}</div>
             </td>
-            <td>{{ case.category.name }}<div class="text-muted fs-72">{{ case.get_status_display }}</div></td>
+            <td>
+              {{ case.offence.name|default:case.category.name }}
+              <div class="text-muted fs-72">{{ case.category.name }} · {{ case.get_status_display }}</div>
+            </td>
             <td>{{ case.district.name }}</td>
             <td style="font-size:.82rem;">{{ case.date_reported|date:"d M Y" }}</td>
             <td>

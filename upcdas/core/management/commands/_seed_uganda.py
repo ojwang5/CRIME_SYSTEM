@@ -23,6 +23,7 @@ from .seed_data import (
     CASUAL_SUSPECTS,
     CATEGORIES,
     CATEGORY_PROFILES,
+    DEFAULT_OFFENCE_WEIGHT,
     DEFAULT_PROFILE,
     DISTRICT_ALIASES,
     DISTRICT_WEIGHTS,
@@ -30,11 +31,15 @@ from .seed_data import (
     DIVISIONS_BY_DISTRICT,
     GPS_COORDS,
     KIDEPO_DISTRICTS,
+    LEGACY_REMAP,
+    OFFENCE_WEAPON_OVERRIDES,
+    OFFENCE_WEIGHTS,
     OFFENCES_BY_CATEGORY,
     OFFICERS,
     PROPERTY_CATEGORIES,
     PROPERTY_LOST,
     REGIONS,
+    SECTION_WEIGHTS,
     SPECIALISTS,
     SUBREGION_TO_REGION,
     SUSPECT_NAMES,
@@ -222,6 +227,45 @@ def _clear_existing(command):
     CrimeCategory.objects.all().delete()
 
 
+def _remap_legacy_catalogue(cat_map, offence_map, command):
+    """Move cases from the old ad-hoc catalogue into APP 111 before deleting it.
+
+    ``CrimeCase.category`` cascades on delete, so old categories must not be
+    removed until every case points at a section in the new catalogue.
+    """
+    new_ids = [category.pk for category in cat_map.values()]
+    legacy = list(CrimeCategory.objects.exclude(pk__in=new_ids))
+    if not legacy:
+        return
+
+    fallback_section = cat_map['Other Crimes in General']
+    fallback_offence = next(
+        offence for offence in offence_map['Other Crimes in General']
+        if offence.name == 'Other Penal Code Offences (not categorised)'
+    )
+    total = 0
+    for old in legacy:
+        section_name, offence_name = LEGACY_REMAP.get(
+            old.name,
+            ('Other Crimes in General', 'Other Penal Code Offences (not categorised)'),
+        )
+        section = cat_map.get(section_name, fallback_section)
+        offence = next(
+            (item for item in offence_map.get(section_name, []) if item.name == offence_name),
+            fallback_offence,
+        )
+        total += CrimeCase.objects.filter(category=old).update(
+            category=section, offence=offence,
+        )
+        old.delete()
+
+    command.stdout.write(
+        command.style.SUCCESS(
+            f'  OK: remapped {total} legacy cases into the APP 111 catalogue'
+        )
+    )
+
+
 def run(command, options):
     seed = options.get('seed')
     if seed is not None:
@@ -319,29 +363,42 @@ def run(command, options):
         command.style.SUCCESS(f'  OK: {len(station_list)} police stations and divisions')
     )
 
-    # 4. Crime categories and chargeable offences.
-    command.stdout.write('Creating crime offences...')
+    # 4. Crime categories and chargeable offences (APP 111 Crime by Crime).
+    command.stdout.write('Creating the APP 111 crime-by-crime catalogue...')
     cat_map = {}
     offence_map = {}
-    for name, code, severity in CATEGORIES:
+    number = 0
+    for order, (name, code, severity) in enumerate(CATEGORIES, start=1):
         obj, _ = CrimeCategory.objects.update_or_create(
-            code=code, defaults={'name': name, 'severity': severity},
+            name=name,
+            defaults={
+                'code': code,
+                'severity': severity,
+                'order': order,
+                'is_active': True,
+            },
         )
         cat_map[name] = obj
         offence_map[name] = []
         for offence_name, penal_code in OFFENCES_BY_CATEGORY.get(name, [(name, '')]):
+            number += 1
             offence, _ = Offence.objects.update_or_create(
                 category=obj, name=offence_name,
                 defaults={
                     'penal_code': penal_code,
-                    'description': f'{offence_name} recorded under {name.lower()}.',
+                    'number': number,
+                    'description': (
+                        f'{offence_name} recorded under {name} '
+                        f'(APP 111 Crime by Crime).'
+                    ),
                 },
             )
             offence_map[name].append(offence)
+    _remap_legacy_catalogue(cat_map, offence_map, command)
     command.stdout.write(
         command.style.SUCCESS(
-            f'  OK: {len(cat_map)} crime categories and '
-            f'{sum(len(items) for items in offence_map.values())} offences'
+            f'  OK: {len(cat_map)} crime sections and '
+            f'{sum(len(items) for items in offence_map.values())} specific crimes'
         )
     )
 
@@ -393,13 +450,23 @@ def run(command, options):
     existing_numbers = set(CrimeCase.objects.values_list('case_number', flat=True))
     used_suffixes = set()
     cases = []
+    sections = list(cat_map.values())
+    section_weights = [SECTION_WEIGHTS.get(section.name, 1) for section in sections]
 
     for district, report_date in zip(picks, report_dates):
         stations = station_map.get(district.name) or [None]
         station = random.choices(stations, weights=[3] + [1] * (len(stations) - 1))[0]
         if station is None:
             continue
-        category = random.choice(list(cat_map.values()))
+        category = random.choices(sections, weights=section_weights)[0]
+        section_offences = offence_map[category.name]
+        offence = random.choices(
+            section_offences,
+            weights=[
+                OFFENCE_WEIGHTS.get(item.name, DEFAULT_OFFENCE_WEIGHT)
+                for item in section_offences
+            ],
+        )[0]
         profile = CATEGORY_PROFILES.get(category.name, DEFAULT_PROFILE)
         base_lat = station.latitude
         base_lon = station.longitude
@@ -448,8 +515,10 @@ def run(command, options):
         division = station.name.replace(f'{district.name} ', '').replace(' Police Station', '')
         division = division.replace(' District Headquarters', 'Central').replace(' Division', '').strip()
         mo = random.choice(profile['mo'])
-        weapon = profile['weapon']
-        if category.name not in ('Terrorism', 'Wildlife Crime', 'Arson') and random.random() < 0.18:
+        weapon = OFFENCE_WEAPON_OVERRIDES.get(offence.name, profile['weapon'])
+        if category.name not in (
+            'Terrorism', 'Homicides', 'Narcotics/Drugs', 'Economic Crimes',
+        ) and random.random() < 0.18:
             weapon = random.choice(['none', 'blunt', 'blade', 'other'])
 
         property_value = None
@@ -473,9 +542,19 @@ def run(command, options):
         elif status == 'appealed':
             court_outcome = 'Under appeal'
 
+        if category.name == 'Child-related Offences':
+            victim_age = random.randint(1, 17)
+        elif category.name == 'Sex-related Offences':
+            victim_age = random.choice(
+                [random.randint(6, 17), random.randint(18, 45)]
+            )
+        else:
+            victim_age = random.randint(5, 78)
+
         narrative = (
             f'Incident reported at {village}, {division}, {district.name} district '
-            f'({district.region.name} region). The complainant stated that {mo}. '
+            f'({district.region.name} region). The offence was recorded as '
+            f'{offence.name} ({category.name}). The complainant stated that {mo}. '
             f'Scene was visited by officers from {station.name} and statements recorded. '
             f'Suspect was {"arrested at the scene" if arrested else "not yet traced"}.'
         )
@@ -488,7 +567,7 @@ def run(command, options):
             district=district,
             region=district.region,
             category=category,
-            offence=random.choice(offence_map[category.name]),
+            offence=offence,
             date_reported=report_date,
             date_occurred=occurred_date,
             time_occurred=incident_time,
@@ -498,7 +577,7 @@ def run(command, options):
             year=report_date.year,
             victim_name=random.choice(VICTIM_NAMES),
             victim_gender=random.choice(['male', 'female', 'unknown']),
-            victim_age=random.randint(5, 78),
+            victim_age=victim_age,
             victim_occupation=random.choice(VICTIM_OCCUPATIONS),
             suspect_name=suspect,
             suspect_gender=random.choice(['male', 'female', 'unknown']),

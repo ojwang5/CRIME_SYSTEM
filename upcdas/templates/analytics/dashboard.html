@@ -159,7 +159,10 @@
           {% for case in recent_cases %}
           <tr>
             <td><a href="{% url 'crimes:case_detail' case.pk %}" class="fw-semibold text-decoration-none">{{ case.case_number }}</a></td>
-            <td>{{ case.category.name }}</td>
+            <td>
+              {{ case.offence.name|default:case.category.name }}
+              <div class="text-muted fs-72">{{ case.category.name }}</div>
+            </td>
             <td>{{ case.district.name }}</td>
             <td>{{ case.region.name }}</td>
             <td>{{ case.date_reported }}</td>

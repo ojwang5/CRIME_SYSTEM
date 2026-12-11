@@ -20,11 +20,15 @@ class CrimeCategory(models.Model):
     code = models.CharField(max_length=10, unique=True, blank=True)
     description = models.TextField(blank=True)
     severity = models.CharField(max_length=10, choices=SEVERITY_CHOICES, default=SEVERITY_MEDIUM)
+    order = models.PositiveSmallIntegerField(
+        default=0,
+        help_text='Display order, following the APP 111 Crime-by-Crime sections.',
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['name']
+        ordering = ['order', 'name']
         verbose_name = 'Crime Offence'
         verbose_name_plural = 'Crime Offences'
 
@@ -36,10 +40,14 @@ class Offence(models.Model):
     category = models.ForeignKey(CrimeCategory, on_delete=models.CASCADE, related_name='offences')
     name = models.CharField(max_length=150)
     penal_code = models.CharField(max_length=30, blank=True)
+    number = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        help_text='APP 111 Crime-by-Crime serial number.',
+    )
     description = models.TextField(blank=True)
 
     class Meta:
-        ordering = ['name']
+        ordering = ['category__order', 'number', 'name']
         verbose_name = 'Crime Category'
         verbose_name_plural = 'Crime Categories'
 

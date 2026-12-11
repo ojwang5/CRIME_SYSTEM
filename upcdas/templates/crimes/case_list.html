@@ -75,7 +75,10 @@
           {% for case in cases %}
           <tr>
             <td><a href="{% url 'crimes:case_detail' case.pk %}" class="fw-semibold text-decoration-none ink-navy">{{ case.case_number }}</a></td>
-            <td><span class="badge bg-navy">{{ case.category.name }}</span></td>
+            <td>
+              <span class="badge bg-navy">{{ case.offence.name|default:case.category.name }}</span>
+              <div class="text-muted fs-72">{{ case.category.name }}</div>
+            </td>
             <td>{{ case.district.name }}</td>
             <td>{{ case.region.name }}</td>
             <td>{{ case.date_reported }}</td>

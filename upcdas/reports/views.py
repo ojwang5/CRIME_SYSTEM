@@ -13,7 +13,9 @@ import io
 
 
 def _apply_filters(request):
-    qs = CrimeCase.objects.select_related('category', 'district', 'region', 'station')
+    qs = CrimeCase.objects.select_related(
+        'category', 'offence', 'district', 'region', 'station',
+    )
     # Reports must never expose records outside the officer's area.
     qs = scope_cases(qs, request.user)
     year = request.GET.get('year', timezone.now().year)
