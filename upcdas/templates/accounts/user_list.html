@@ -9,10 +9,10 @@
       <option value="">All Roles</option>
       {% for val, label in role_choices %}<option value="{{ val }}" {% if request.GET.role == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
-    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="fi fi-rr-search"></i></button>
   </form>
   {% if user.is_super_admin %}
-  <a href="{% url 'accounts:user_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Add User</a>
+  <a href="{% url 'accounts:user_create' %}" class="btn btn-primary btn-sm"><i class="fi fi-rr-user-add me-1"></i>Add User</a>
   {% endif %}
 </div>
 <div class="card">
@@ -28,12 +28,12 @@
           <td>{{ u.region.name|default:"–" }}</td>
           <td>{{ u.district.name|default:"–" }}</td>
           <td>{{ u.station.name|default:"–" }}</td>
-          <td>{% if u.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}</td>
+          <td>{% if u.is_active %}<i class="fi fi-rr-check-circle text-success"></i>{% else %}<i class="fi fi-rr-cross-circle text-muted"></i>{% endif %}</td>
           <td>
             {% if user.is_super_admin %}
-            <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a>
+            <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="fi fi-rr-pencil"></i></a>
             {% else %}
-            <a href="{% url 'accounts:user_detail' u.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'accounts:user_detail' u.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="fi fi-rr-eye"></i></a>
             {% endif %}
           </td>
         </tr>

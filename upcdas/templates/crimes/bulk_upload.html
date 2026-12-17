@@ -5,10 +5,10 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <a href="{{ back_url }}" class="btn btn-sm btn-outline-secondary">
-    <i class="bi bi-arrow-left me-1"></i>{{ back_label }}
+    <i class="fi fi-rr-arrow-left me-1"></i>{{ back_label }}
   </a>
   <a href="{{ list_url }}" class="btn btn-sm btn-outline-primary">
-    <i class="bi bi-list-ul me-1"></i>{{ list_label }}
+    <i class="fi fi-rr-list me-1"></i>{{ list_label }}
   </a>
 </div>
 
@@ -16,17 +16,17 @@
   <div class="col-lg-7">
     <div class="card mb-4">
       <div class="card-header py-3 bg-navy-strong">
-        <i class="bi bi-cloud-arrow-up me-2"></i>Upload file
+        <i class="fi fi-rr-cloud-upload me-2"></i>Upload file
       </div>
       <div class="card-body">
         <p class="text-muted small mb-3">{{ description }}</p>
 
         <div class="d-flex flex-wrap gap-2 mb-4">
           <a href="{{ template_url }}?format=xlsx" class="btn btn-success btn-sm">
-            <i class="bi bi-file-earmark-excel me-1"></i>Download Excel template
+            <i class="fi fi-rr-file-excel me-1"></i>Download Excel template
           </a>
           <a href="{{ template_url }}?format=csv" class="btn btn-outline-success btn-sm">
-            <i class="bi bi-filetype-csv me-1"></i>Download CSV template
+            <i class="fi fi-rr-file-csv me-1"></i>Download CSV template
           </a>
         </div>
 
@@ -50,13 +50,13 @@
           {% endif %}
 
           <div class="alert alert-light border small mb-3">
-            <i class="bi bi-info-circle me-1 ink-navy"></i>
+            <i class="fi fi-rr-info me-1 ink-navy"></i>
             Files may contain up to <strong>{{ max_rows }}</strong> rows and be no larger than
             <strong>{{ max_mb }} MB</strong>. Valid rows are saved even if other rows contain errors.
           </div>
 
           <button type="submit" class="btn btn-danger">
-            <i class="bi bi-upload me-1"></i>Upload and import
+            <i class="fi fi-rr-upload me-1"></i>Upload and import
           </button>
         </form>
       </div>
@@ -66,7 +66,7 @@
     <div class="card mb-4">
       <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap gap-2 bg-navy-strong"
           >
-        <span><i class="bi bi-clipboard-check me-2"></i>Import summary</span>
+        <span><i class="fi fi-rr-clipboard-check me-2"></i>Import summary</span>
         <span class="badge bg-white-20">{{ result.total }} rows read</span>
       </div>
       <div class="card-body">
@@ -101,7 +101,7 @@
         </div>
         {% else %}
         <div class="alert alert-success mb-0 py-2">
-          <i class="bi bi-check-circle me-1"></i>Every row in the file was processed successfully.
+          <i class="fi fi-rr-check-circle me-1"></i>Every row in the file was processed successfully.
         </div>
         {% endif %}
       </div>
@@ -112,7 +112,7 @@
   <div class="col-lg-5">
     <div class="card mb-4">
       <div class="card-header py-3" style="background:#D4A017;color:#1B3A6B;">
-        <i class="bi bi-list-check me-2"></i>How to prepare the file
+        <i class="fi fi-rr-list-check me-2"></i>How to prepare the file
       </div>
       <div class="card-body">
         <ol class="small text-muted ps-3 mb-0">
@@ -125,7 +125,7 @@
 
     <div class="card">
       <div class="card-header py-3" style="background:#f4f6fb;color:#1B3A6B;">
-        <i class="bi bi-columns-gap me-2"></i>Accepted columns
+        <i class="fi fi-rr-apps me-2"></i>Accepted columns
       </div>
       <div class="card-body">
         <p class="small text-muted mb-2">

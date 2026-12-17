@@ -14,39 +14,43 @@
 {% block content %}
 <!-- ΓöÇΓöÇ Map toolbar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ -->
 <div class="map-toolbar">
-  <div class="map-row" style="padding-bottom:.35rem;border-bottom:1px solid #eef2f7;margin-bottom:.35rem;">
+  <div class="map-row map-scope-row" style="padding-bottom:.35rem;border-bottom:1px solid #eef2f7;margin-bottom:.35rem;">
     <div class="d-flex align-items-center gap-2 flex-wrap">
-      <span class="text-muted small fw-semibold"><i class="bi bi-shield-lock me-1"></i>Your area:</span>
+      <span class="text-muted small fw-semibold map-scope-label"><i class="fi fi-rr-shield-check me-1"></i>Your area:</span>
       {% if user_scope.is_national %}
         <span class="badge" style="background:#1B3A6B;">National coverage</span>
-        <span class="text-muted small">All Uganda Police regions are shown (clear demarcation). Select a region to focus.</span>
+        <span class="text-muted small map-scope-note">All Uganda Police regions are shown (clear demarcation). Select a region to focus.</span>
       {% elif user_scope.region %}
         <span class="badge" style="background:#1B3A6B;">{{ user_scope.region }} Region</span>
         {% if user_scope.district %}<span class="badge bg-secondary">{{ user_scope.district }} District</span>{% endif %}
         {% if user_scope.station %}<span class="badge bg-light text-dark border">{{ user_scope.station }}</span>{% endif %}
-        <span class="text-muted small">The map is focused on your assigned area of responsibility.</span>
+        <span class="text-muted small map-scope-note">The map is focused on your assigned area of responsibility.</span>
       {% else %}
-        <span class="text-muted small">No area assigned. Contact an administrator.</span>
+        <span class="text-muted small map-scope-note">No area assigned. Contact an administrator.</span>
       {% endif %}
+      <button class="layer-btn map-filter-toggle ms-auto" id="btnMapFilters" type="button"
+              onclick="toggleMapFilters()" aria-expanded="false" aria-controls="mapFilterPanel">
+        <i class="fi fi-rr-settings-sliders me-1"></i>Filters &amp; tools
+      </button>
     </div>
   </div>
-  <div class="map-row">
+  <div class="map-row" id="mapChipRow">
     <div class="d-flex gap-1 align-items-center flex-wrap">
       <span class="text-muted small fw-semibold">Layer:</span>
       <button class="layer-btn active" id="btnMarkers" onclick="setLayer('markers')">
-        <i class="bi bi-geo-fill me-1"></i>Markers
+        <i class="fi fi-rr-map-marker me-1"></i>Markers
       </button>
       <button class="layer-btn" id="btnHeatmap" onclick="setLayer('heatmap')">
-        <i class="bi bi-fire me-1"></i>Heatmap
+        <i class="fi fi-rr-flame me-1"></i>Heatmap
       </button>
       <button class="layer-btn" id="btnBoth" onclick="setLayer('both')">
-        <i class="bi bi-layers me-1"></i>Both
+        <i class="fi fi-rr-layers me-1"></i>Both
       </button>
       <button class="layer-btn" id="btnBubbles" onclick="toggleBubbles()">
-        <i class="bi bi-circle me-1"></i>District bubbles
+        <i class="fi fi-rr-circle me-1"></i>District bubbles
       </button>
       <button class="layer-btn" id="btnIntel" onclick="toggleIntel()">
-        <i class="bi bi-stars me-1"></i>Predictions
+        <i class="fi fi-rr-star me-1"></i>Predictions
       </button>
     </div>
 
@@ -55,27 +59,27 @@
     <div class="d-flex gap-1 align-items-center flex-wrap">
       <span class="text-muted small fw-semibold">Scope:</span>
       <button class="scope-btn active" id="scopeCountry" onclick="setScope('country')">
-        <i class="bi bi-globe me-1"></i>Country
+        <i class="fi fi-rr-globe me-1"></i>Country
       </button>
       {% if regions %}
       <button class="scope-btn" id="scopeRegion" onclick="setScope('region')">
-        <i class="bi bi-geo-alt me-1"></i>Region
+        <i class="fi fi-rr-marker me-1"></i>Region
       </button>
       {% endif %}
       <button class="scope-btn" id="scopeDistrict" onclick="setScope('district')">
-        <i class="bi bi-building me-1"></i>District
+        <i class="fi fi-rr-building me-1"></i>District
       </button>
     </div>
 
     <div class="ms-auto d-flex gap-2 flex-wrap">
-      <span class="stat-pill"><i class="bi bi-geo-fill ink-navy"></i><span id="caseCount">0</span> cases</span>
-      <span class="stat-pill"><i class="bi bi-building text-gold"></i><span id="stationCount">0</span> stations</span>
-      <span class="stat-pill"><i class="bi bi-fire" style="color:#dc2626;"></i><span id="hotspotCount">0</span> hotspots</span>
-      <span class="stat-pill"><i class="bi bi-clock-history" style="color:#7c3aed;"></i><span id="planCount">0</span> patrols</span>
+      <span class="stat-pill"><i class="fi fi-rr-map-marker ink-navy"></i><span id="caseCount">0</span> cases</span>
+      <span class="stat-pill"><i class="fi fi-rr-building text-gold"></i><span id="stationCount">0</span> stations</span>
+      <span class="stat-pill"><i class="fi fi-rr-flame" style="color:#dc2626;"></i><span id="hotspotCount">0</span> hotspots</span>
+      <span class="stat-pill"><i class="fi fi-rr-clock" style="color:#7c3aed;"></i><span id="planCount">0</span> patrols</span>
     </div>
   </div>
 
-  <div class="map-row">
+  <div class="map-row map-filter-panel" id="mapFilterPanel">
     {% if regions %}
     <select id="filterRegion" class="form-select form-select-sm map-filter" onchange="onRegionChange()">
       <option value="">All Regions</option>
@@ -108,22 +112,22 @@
            onkeydown="if(event.key==='Enter'){event.preventDefault();applyFilters(true);}">
 
     <button onclick="resetFilters()" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-x-circle me-1"></i>Reset
+      <i class="fi fi-rr-cross-circle me-1"></i>Reset
     </button>
     <button onclick="fitSelection()" class="btn btn-sm btn-outline-primary">
-      <i class="bi bi-arrows-fullscreen me-1"></i>Fit selection
+      <i class="fi fi-rr-expand me-1"></i>Fit selection
     </button>
     <button onclick="locateMe()" class="btn btn-sm btn-outline-primary">
-      <i class="bi bi-crosshair me-1"></i>My location
+      <i class="fi fi-rr-crosshair me-1"></i>My location
     </button>
     <button onclick="toggleFullscreen()" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrows-angle-expand me-1"></i>Fullscreen
+      <i class="fi fi-rr-expand me-1"></i>Fullscreen
     </button>
     <button onclick="exportCsv()" class="btn btn-sm btn-outline-success">
-      <i class="bi bi-download me-1"></i>Export CSV
+      <i class="fi fi-rr-download me-1"></i>Export CSV
     </button>
     <button onclick="window.upcdasAssistant && window.upcdasAssistant.open()" class="btn btn-sm btn-upf ms-auto">
-      <i class="bi bi-chat-dots me-1"></i>Ask the assistant
+      <i class="fi fi-rr-comment-alt me-1"></i>Ask the assistant
     </button>
   </div>
 
@@ -136,7 +140,7 @@
 <div class="map-wrap">
   <div id="crimeMap"></div>
   <div class="map-offline-notice" id="offlineNotice">
-    <i class="bi bi-wifi-off me-1"></i>Basemap tiles are unavailable. Showing the offline boundary view.
+    <i class="fi fi-rr-wifi-slash me-1"></i>Basemap tiles are unavailable. Showing the offline boundary view.
   </div>
 </div>
 {% endblock %}
@@ -172,9 +176,6 @@
   }
   .district-label.leaflet-tooltip:before { display: none; }
   .zoom-hide-labels .district-label { display: none !important; }
-  .legend { background: rgba(255,255,255,.96); padding: 10px 12px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.12); line-height: 1.5; }
-  .legend-dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:middle; }
-  .police-region-legend { max-height: 320px; overflow-y: auto; }
 </style>
 {% block extra_js %}
 <script src="{% static 'leaflet/leaflet.js' %}"></script>
@@ -251,7 +252,7 @@
   if (typeof L === 'undefined') {
     mapEl.innerHTML =
       '<div class="d-flex h-100 align-items-center justify-content-center text-center p-4">' +
-      '<div><i class="bi bi-map fs-2 text-secondary"></i>' +
+      '<div><i class="fi fi-rr-map-marker fs-2 text-secondary"></i>' +
       '<div class="fw-bold mt-2">The map library could not load.</div>' +
       '<div class="text-muted small mt-1">Leaflet is served from this application. ' +
       'Check that <code>static/leaflet/leaflet.js</code> exists, then reload.</div></div></div>';
@@ -434,7 +435,7 @@
             layer.setStyle({ weight: 3.2, fillOpacity: 0.54 });
             if (layer.bringToFront) layer.bringToFront();
           });
-          layer.on('mouseout', function () { policeRegionLayer.resetStyle(layer); });
+          layer.on('mouseout', function () { layer.setStyle(regionStyle(feature)); });
           layer.on('click', function () {
             var regionSelect = document.getElementById('filterRegion');
             if (regionSelect) {
@@ -537,16 +538,33 @@
   // ΓöÇΓöÇ Crime markers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function popupHtml(c) {
     var lines = [];
+    var dayNames = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    var occurredDay = '';
+    if (c.date_occurred) {
+      var d = new Date(c.date_occurred + 'T00:00:00');
+      if (!isNaN(d.getTime())) {
+        var jsDay = d.getDay(); // 0=Sun
+        occurredDay = dayNames[(jsDay + 6) % 7];
+      }
+    }
+    var occurredTime = c.time_occurred ? String(c.time_occurred).slice(0,5) : '';
     lines.push('<div class="popup-title">' + esc(c.case_number) + '</div>');
     lines.push('<div style="color:#64748b;">' + esc(c.category__name || 'Unclassified') + '</div>');
-    lines.push('<div style="margin-top:.3rem;"><i class="bi bi-building"></i> ' +
+    lines.push('<div style="margin-top:.3rem;"><i class="fi fi-rr-building"></i> ' +
       esc(c.district__name || 'District not recorded') +
-      ' &nbsp; <i class="bi bi-geo-alt"></i> ' + esc(c.region__name || '') + '</div>');
+      ' &nbsp; <i class="fi fi-rr-marker"></i> ' + esc(c.region__name || '') + '</div>');
     if (c.village || c.sub_county) {
       lines.push('<div style="color:#64748b;font-size:.74rem;">' +
         esc([c.village, c.sub_county].filter(Boolean).join(', ')) + '</div>');
     }
-    lines.push('<div style="color:#94a3b8;font-size:.74rem;margin-top:.25rem;">Reported ' +
+    if (c.date_occurred || occurredTime || occurredDay) {
+      lines.push('<div style="font-size:.75rem;margin-top:.25rem;"><i class="fi fi-rr-calendar-day"></i> ' +
+        esc(c.date_occurred || '') +
+        (occurredDay ? ' (' + esc(occurredDay) + ')' : '') +
+        (occurredTime ? ' &nbsp; <i class="fi fi-rr-clock"></i> ' + esc(occurredTime) : '') +
+        '</div>');
+    }
+    lines.push('<div style="color:#94a3b8;font-size:.74rem;margin-top:.2rem;">Reported ' +
       esc(c.date_reported || '') + ' &nbsp; <b style="color:' + statusColor(c.status) + ';">' +
       esc(c.status_label || c.status || '') + '</b></div>');
     if (c.victim_name) {
@@ -558,7 +576,7 @@
         (c.prediction_confidence != null ? ' (' + esc(c.prediction_confidence) + '%)' : '') + '</div>');
     }
     lines.push('<a class="popup-link" href="' + CASE_URL_BASE + encodeURIComponent(c.id) + '/">' +
-      'Open case file <i class="bi bi-box-arrow-up-right"></i></a>');
+      'Open case file <i class="fi fi-rr-arrow-up-right-from-square"></i></a>');
     return lines.join('');
   }
 
@@ -720,8 +738,8 @@
 
   renderIntel('', '', '');
 
-  function toggleIntel() {
-    intelVisible = !intelVisible;
+  function toggleIntel(forceState) {
+    intelVisible = typeof forceState === 'boolean' ? forceState : !intelVisible;
     var btn = document.getElementById('btnIntel');
     if (btn) btn.classList.toggle('active', intelVisible);
     if (intelVisible) {
@@ -883,6 +901,35 @@
     applyFilters(false);
   }
 
+  function toggleMapFilters() {
+    var panel = document.getElementById('mapFilterPanel');
+    var btn = document.getElementById('btnMapFilters');
+    if (!panel || !btn) return;
+    var show = panel.classList.toggle('show');
+    btn.classList.toggle('active', show);
+    btn.setAttribute('aria-expanded', String(show));
+    setTimeout(function () { map.invalidateSize(); }, 180);
+  }
+  function closeMapFilters() {
+    var panel = document.getElementById('mapFilterPanel');
+    var btn = document.getElementById('btnMapFilters');
+    if (!panel || !btn || !panel.classList.contains('show')) return;
+    panel.classList.remove('show');
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+  // Dismiss the floating mobile filter panel when tapping the map or page.
+  document.addEventListener('click', function (event) {
+    var panel = document.getElementById('mapFilterPanel');
+    var btn = document.getElementById('btnMapFilters');
+    if (!panel || !btn || !panel.classList.contains('show')) return;
+    if (panel.contains(event.target) || btn.contains(event.target)) return;
+    closeMapFilters();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeMapFilters();
+  });
+
   // ΓöÇΓöÇ Location, fullscreen, export ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   function locateMe() {
     if (!navigator.geolocation) {
@@ -942,6 +989,43 @@
 
   // ΓöÇΓöÇ Legend ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
+  // ── Map keys (collapsible so they do not cover the map on phones) ──
+  // Start collapsed on every screen; clicking a key header opens/closes it.
+  var mobileKeysQuery = window.matchMedia('(max-width: 991.98px)');
+  var keysCollapsed = true;
+  function collapseLegend(div) {
+    div.classList.add('collapsed');
+    var head = div.querySelector('.legend-head');
+    if (head) head.setAttribute('aria-expanded', 'false');
+  }
+  function makeLegendCollapsible(div, title, bodyHtml) {
+    div.classList.toggle('collapsed', keysCollapsed);
+    div.innerHTML =
+      '<button type="button" class="legend-head" aria-expanded="' + String(!keysCollapsed) + '" title="Show or hide this map key">' +
+        '<span>' + esc(title) + '</span>' +
+        '<i class="fi fi-rr-angle-down legend-chevron" aria-hidden="true"></i>' +
+      '</button>' +
+      '<div class="legend-body">' + bodyHtml + '</div>';
+    var head = div.querySelector('.legend-head');
+    if (head) {
+      L.DomEvent.disableClickPropagation(head);
+      head.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var collapsed = div.classList.toggle('collapsed');
+        head.setAttribute('aria-expanded', String(!collapsed));
+        // On phones only one key stays open so the map is never fully covered.
+        if (!collapsed && mobileKeysQuery.matches) {
+          document.querySelectorAll('.legend').forEach(function (other) {
+            if (other !== div) collapseLegend(other);
+          });
+        }
+      });
+    }
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+  }
+
   // Police-region colour legend (built after boundaries load).
   var policeLegend = L.control({ position: 'bottomleft' });
   function renderPoliceRegionLegend() {
@@ -949,8 +1033,7 @@
     if (!names.length) return;
     policeLegend.onAdd = function () {
       var div = L.DomUtil.create('div', 'legend police-region-legend');
-      var html = '<div style="font-weight:700;color:#1e293b;margin-bottom:.35rem;">Uganda Police Regions</div>';
-      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;max-width:320px;">';
+      var html = '<div class="legend-grid">';
       names.forEach(function (name) {
         var assigned = isAssignedRegion(name);
         html += '<div style="font-size:.72rem;white-space:nowrap;' + (assigned ? 'font-weight:700;color:#0d2444;' : 'color:#334155;') + '">' +
@@ -958,20 +1041,17 @@
           esc(name) + (assigned ? ' (yours)' : '') + '</div>';
       });
       html += '</div>';
-      html += '<div style="margin-top:.35rem;font-size:.68rem;color:#64748b;">Click a region to focus. Boundaries: UBOS districts grouped by police region.</div>';
-      div.innerHTML = html;
-      L.DomEvent.disableClickPropagation(div);
-      L.DomEvent.disableScrollPropagation(div);
+      html += '<div class="legend-note">Click a region to focus. Boundaries: UBOS districts grouped by police region.</div>';
+      makeLegendCollapsible(div, 'Uganda Police Regions', html);
       return div;
     };
     try { policeLegend.remove(); } catch (e) {}
     policeLegend.addTo(map);
   }
-  var legend = L.control({ position: 'bottomright' });
+  var legend = L.control({ position: mobileKeysQuery.matches ? 'bottomleft' : 'bottomright' });
   legend.onAdd = function () {
     var div = L.DomUtil.create('div', 'legend');
-    div.innerHTML =
-      '<b style="color:#1e293b;">Case status</b><br>' +
+    var body =
       '<span class="legend-dot" style="background:#ef4444;"></span> Open<br>' +
       '<span class="legend-dot" style="background:#f59e0b;"></span> Investigating<br>' +
       '<span class="legend-dot" style="background:#0ea5e9;"></span> Pending<br>' +
@@ -982,6 +1062,7 @@
       '<span style="font-size:.7rem;color:#64748b;">Heatmap: blue ΓåÆ yellow ΓåÆ red = low ΓåÆ high<br>' +
       'Predictions: circles = hotspots, ≡ƒòÆ = patrol windows<br>' +
       'Boundaries (c) UBOS</span>';
+    makeLegendCollapsible(div, 'Case status & symbols', body);
     return div;
   };
   legend.addTo(map);
@@ -1021,7 +1102,21 @@
 
   applyInitialFilters();
   var hasInitialFilter = Object.keys(initial).some(function (key) { return initial[key]; });
+
+  // Default to markers + heatmap so density is visible on the crime map.
+  currentLayer = 'both';
+  ['markers', 'heatmap', 'both'].forEach(function (name) {
+    var el = document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1));
+    if (el) el.classList.toggle('active', name === currentLayer);
+  });
+
   applyFilters(false);
+
+  // Show predicted hotspots/patrol windows by default when intelligence data exists.
+  if ((hotspotsData && hotspotsData.length) || (plansData && plansData.length)) {
+    toggleIntel(true);
+  }
+
   // Prefer the officer's assigned area (or any explicit filter). focusAssignedArea()
   // also runs when boundary GeoJSON loads; this handles the case where data points exist.
   var focused = false;
@@ -1043,6 +1138,7 @@
   window.applyFilters = applyFilters;
   window.fitSelection = fitSelection;
   window.resetFilters = resetFilters;
+  window.toggleMapFilters = toggleMapFilters;
   window.toggleIntel = toggleIntel;
   window.toggleBubbles = toggleBubbles;
   window.onRegionChange = onRegionChange;

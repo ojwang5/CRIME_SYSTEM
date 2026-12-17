@@ -6,7 +6,8 @@
         <div class="stat-value">{{ value }}</div>
       </div>
       <div class="stat-card-icon">
-        <i class="bi {{ icon }}"></i>
+        {# Flaticon UIcons: https://www.flaticon.com/uicons/interface-icons #}
+        <i class="{% if icon %}{{ icon }}{% else %}fi fi-rr-chart-histogram{% endif %}" aria-hidden="true"></i>
       </div>
     </div>
   </div>

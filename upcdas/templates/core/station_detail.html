@@ -5,7 +5,7 @@
 <div class="row g-3">
   <div class="col-md-6">
     <div class="card">
-      <div class="card-header py-3 bg-navy-strong"><i class="bi bi-house me-2"></i>Station Details</div>
+      <div class="card-header py-3 bg-navy-strong"><i class="fi fi-rr-home me-2"></i>Station Details</div>
       <div class="card-body">
         <dl class="row">
           <dt class="col-sm-5">Station Name</dt><dd class="col-sm-7">{{ station.name }}</dd>
@@ -26,7 +26,7 @@
   {% if station.latitude and station.longitude %}
   <div class="col-md-6">
     <div class="card">
-      <div class="card-header py-2"><i class="bi bi-geo-alt me-1"></i>Location</div>
+      <div class="card-header py-2"><i class="fi fi-rr-marker me-1"></i>Location</div>
       <div id="stMap" style="height:300px; border-radius: 0 0 .75rem .75rem;"></div>
     </div>
   </div>

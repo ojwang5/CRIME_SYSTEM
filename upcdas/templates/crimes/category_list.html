@@ -5,8 +5,8 @@
 <div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
   <span class="text-muted small">{{ categories.count }} offences</span>
   <div class="d-flex gap-2 flex-wrap">
-    <a href="{% url 'crimes:category_bulk_upload' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-cloud-arrow-up me-1"></i>Bulk Upload</a>
-    <a href="{% url 'crimes:category_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Offence</a>
+    <a href="{% url 'crimes:category_bulk_upload' %}" class="btn btn-outline-dark btn-sm"><i class="fi fi-rr-cloud-upload me-1"></i>Bulk Upload</a>
+    <a href="{% url 'crimes:category_create' %}" class="btn btn-primary btn-sm"><i class="fi fi-rr-plus me-1"></i>Add Offence</a>
   </div>
 </div>
 <div class="card">
@@ -23,8 +23,8 @@
               {{ cat.get_severity_display }}
             </span>
           </td>
-          <td>{% if cat.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-muted"></i>{% endif %}</td>
-          <td><a href="{% url 'crimes:category_edit' cat.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+          <td>{% if cat.is_active %}<i class="fi fi-rr-check-circle text-success"></i>{% else %}<i class="fi fi-rr-cross-circle text-muted"></i>{% endif %}</td>
+          <td><a href="{% url 'crimes:category_edit' cat.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="fi fi-rr-pencil"></i></a></td>
         </tr>
         {% empty %}
         <tr><td colspan="5" class="text-center text-muted py-4">No offences yet. <a href="{% url 'crimes:category_create' %}">Add one.</a></td></tr>

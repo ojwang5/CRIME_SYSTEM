@@ -710,8 +710,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--cases', type=int, default=20000,
-            help='Number of synthetic crime cases (default: 20000).',
+            '--cases', type=int, default=4000,
+            help='Number of synthetic crime cases (default: 4000).',
         )
         parser.add_argument(
             '--years', type=int, default=5,

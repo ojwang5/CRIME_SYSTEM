@@ -40,7 +40,7 @@
         </select>
       </div>
       <div class="col-md-2 d-flex gap-2">
-        <button class="btn btn-sm btn-upf flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+        <button class="btn btn-sm btn-upf flex-grow-1"><i class="fi fi-rr-filter me-1"></i>Filter</button>
         <a href="{% url 'intelligence:links' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
       </div>
     </form>
@@ -56,7 +56,7 @@
       <div class="meta mt-1">Suspect: {{ link.case_a.suspect_name|default:"Not identified" }}</div>
     </div>
     <div class="text-center" style="flex-shrink:0;">
-      <i class="bi bi-arrow-left-right" style="font-size:1.2rem;color:#94a3b8;"></i>
+      <i class="fi fi-rr-exchange" style="font-size:1.2rem;color:#94a3b8;"></i>
       {% if link.same_gang %}<div style="font-size:.6rem;font-weight:800;color:#991b1b;letter-spacing:.06em;">SAME GANG</div>{% endif %}
     </div>
     <div class="link-case">
@@ -83,9 +83,9 @@
       <form method="post" action="{% url 'intelligence:review_link' link.pk %}" class="d-flex flex-wrap gap-1 justify-content-md-end">
         {% csrf_token %}
         <input type="text" name="reason" class="form-control form-control-sm" style="max-width:190px;" placeholder="Review note (optional)">
-        <button name="decision" value="confirm" class="btn btn-sm btn-success"><i class="bi bi-check2"></i> Confirm</button>
-        <button name="decision" value="more_info" class="btn btn-sm btn-outline-primary"><i class="bi bi-question-circle"></i></button>
-        <button name="decision" value="reject" class="btn btn-sm btn-outline-danger"><i class="bi bi-x"></i></button>
+        <button name="decision" value="confirm" class="btn btn-sm btn-success"><i class="fi fi-rr-check"></i> Confirm</button>
+        <button name="decision" value="more_info" class="btn btn-sm btn-outline-primary"><i class="fi fi-rr-interrogation"></i></button>
+        <button name="decision" value="reject" class="btn btn-sm btn-outline-danger"><i class="fi fi-rr-cross"></i></button>
       </form>
       {% else %}
       <div class="text-md-end">
@@ -105,7 +105,7 @@
 {% empty %}
 <div class="card">
   <div class="card-body text-center text-muted py-5">
-    <i class="bi bi-diagram-3 d-block mb-2 empty-icon-2xl"></i>
+    <i class="fi fi-rr-sitemap d-block mb-2 empty-icon-2xl"></i>
     No linkage suggestions match the current filters.
   </div>
 </div>

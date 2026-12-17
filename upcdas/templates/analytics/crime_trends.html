@@ -20,20 +20,32 @@
       {% for d in districts %}<option value="{{ d.pk }}" {% if selected_district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
     </select>
     {% endif %}
+    <select name="year" class="form-select form-select-sm filter-w-140" onchange="this.form.submit()">
+      <option value="">All Years</option>
+      {% for y in years %}<option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    <select name="month" class="form-select form-select-sm filter-w-140" onchange="this.form.submit()">
+      <option value="">All Months</option>
+      {% for m in months %}<option value="{{ m.value }}" {% if selected_month == m.value %}selected{% endif %}>{{ m.label }}</option>{% endfor %}
+    </select>
+    <select name="week" class="form-select form-select-sm filter-w-140" onchange="this.form.submit()" title="Week of month (1-5)">
+      <option value="">All Weeks</option>
+      {% for w in weeks %}<option value="{{ w.value }}" {% if selected_week == w.value %}selected{% endif %}>{{ w.label }}</option>{% endfor %}
+    </select>
     <select name="sort" class="form-select form-select-sm filter-w-220">
       <option value="year_asc" {% if selected_sort == 'year_asc' or not selected_sort %}selected{% endif %}>Year (oldest first)</option>
       <option value="year_desc" {% if selected_sort == 'year_desc' %}selected{% endif %}>Year (newest first)</option>
       <option value="total_desc" {% if selected_sort == 'total_desc' %}selected{% endif %}>Total cases (high to low)</option>
       <option value="total_asc" {% if selected_sort == 'total_asc' %}selected{% endif %}>Total cases (low to high)</option>
     </select>
-    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-filter me-1"></i>Apply</button>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="fi fi-rr-filter me-1"></i>Apply</button>
     <a href="{% url 'analytics:crime_trends' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
   </form>
 </div>
 
 <!-- Year Summary Table -->
 <div class="card mb-4">
-  <div class="card-header py-3"><i class="bi bi-table me-2"></i>Year-over-Year Summary</div>
+  <div class="card-header py-3"><i class="fi fi-rr-table-list me-2"></i>Year-over-Year Summary</div>
   <div class="card-body p-0">
     <table class="table table-hover mb-0">
       <thead><tr><th>Year</th><th>Total Cases</th><th>Change</th></tr></thead>
@@ -45,9 +57,9 @@
           <td>
             {% if item.change is not None %}
               {% if item.change > 0 %}
-                <span class="text-danger"><i class="bi bi-arrow-up"></i> {{ item.change }}%</span>
+                <span class="text-danger"><i class="fi fi-rr-arrow-up"></i> {{ item.change }}%</span>
               {% elif item.change < 0 %}
-                <span class="text-success"><i class="bi bi-arrow-down"></i> {{ item.change|slice:"1:" }}%</span>
+                <span class="text-success"><i class="fi fi-rr-arrow-down"></i> {{ item.change|slice:"1:" }}%</span>
               {% else %}
                 <span class="text-muted">–</span>
               {% endif %}
@@ -64,7 +76,7 @@
 
 <!-- Multi-year Line Chart -->
 <div class="card">
-  <div class="card-header py-3"><i class="bi bi-graph-up me-2"></i>Monthly Crime Trend by Year</div>
+  <div class="card-header py-3"><i class="fi fi-rr-chart-histogram me-2"></i>{{ chart_title }}</div>
 <div class="card-body" style="height:380px;min-height:280px;">
     <canvas id="trendChart"></canvas>
   </div>
@@ -74,10 +86,10 @@
 {% block extra_js %}
 <script id="trendData" type="application/json">
 {
-  "labels": {{ monthly_labels|safe }},
+  "labels": {{ period_labels|safe }},
   "datasets": [
     {% for item in trend_data %}
-    {"label": "{{ item.year }}", "data": {{ item.monthly|safe }} }{% if not forloop.last %},{% endif %}
+    {"label": "{{ item.year }}", "data": {{ item.counts|safe }} }{% if not forloop.last %},{% endif %}
     {% endfor %}
   ]
 }

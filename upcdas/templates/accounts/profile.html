@@ -23,22 +23,22 @@
       </div>
       <div class="card-body py-3">
         {% if profile_user.rank %}
-        <p class="mb-1 text-muted small"><i class="bi bi-award me-1"></i>{{ profile_user.rank }}</p>
+        <p class="mb-1 text-muted small"><i class="fi fi-rr-badge-check me-1"></i>{{ profile_user.rank }}</p>
         {% endif %}
         {% if profile_user.badge_number %}
-        <p class="mb-1 text-muted small"><i class="bi bi-shield me-1"></i>Badge: {{ profile_user.badge_number }}</p>
+        <p class="mb-1 text-muted small"><i class="fi fi-rr-shield me-1"></i>Badge: {{ profile_user.badge_number }}</p>
         {% endif %}
         {% if profile_user.phone %}
-        <p class="mb-1 text-muted small"><i class="bi bi-telephone me-1"></i>{{ profile_user.phone }}</p>
+        <p class="mb-1 text-muted small"><i class="fi fi-rr-phone-call me-1"></i>{{ profile_user.phone }}</p>
         {% endif %}
         <hr class="my-2">
         <div class="d-grid gap-2">
           <a href="{% url 'accounts:password_change' %}" class="btn btn-warning btn-sm">
-            <i class="bi bi-key me-1"></i> Change Password
+            <i class="fi fi-rr-key me-1"></i> Change Password
           </a>
           {% if user.is_super_admin %}
           <a href="{% url 'accounts:user_edit' profile_user.pk %}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-pencil me-1"></i> Edit Profile
+            <i class="fi fi-rr-pencil me-1"></i> Edit Profile
           </a>
           {% endif %}
         </div>
@@ -50,7 +50,7 @@
   <div class="col-lg-8">
     <div class="card" style="border-radius:.9rem;">
       <div class="card-header py-3 panel-head-navy">
-        <i class="bi bi-person-lines-fill me-2"></i>Account Information
+        <i class="fi fi-rr-user-pen me-2"></i>Account Information
       </div>
       <div class="card-body">
         <div class="row g-3">
@@ -90,7 +90,7 @@
 
         <hr class="my-3">
         <h6 class="fw-bold text-muted mb-3 label-caps">
-          <i class="bi bi-geo-alt me-1"></i>Assignment
+          <i class="fi fi-rr-marker me-1"></i>Assignment
         </h6>
         <div class="row g-3">
           <div class="col-md-4">
@@ -121,7 +121,7 @@
 
         <hr class="my-3">
         <h6 class="fw-bold text-muted mb-3 label-caps">
-          <i class="bi bi-shield-lock me-1"></i>Security
+          <i class="fi fi-rr-shield-check me-1"></i>Security
         </h6>
         <div class="row g-3">
           <div class="col-md-6">

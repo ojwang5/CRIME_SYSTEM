@@ -7,7 +7,7 @@
 <!-- Navigation -->
 <div class="d-flex align-items-center gap-2 mb-4">
   <a href="{% url 'crimes:offence_list' %}" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-arrow-left me-1"></i>Back to Categories
+    <i class="fi fi-rr-arrow-left me-1"></i>Back to Categories
   </a>
   {% if object %}
   <span class="text-muted small">/ Editing: <strong>{{ object.name }}</strong></span>
@@ -18,14 +18,14 @@
   <div class="col-lg-8">
     <div class="card">
       <div class="card-header py-3 bg-navy-strong">
-        <i class="bi bi-shield-exclamation me-2"></i>
+        <i class="fi fi-rr-shield-exclamation me-2"></i>
         {% if object %}Edit Category — {{ object.name }}{% else %}Define a New Category{% endif %}
       </div>
       <div class="card-body p-4">
         {% if not object %}
         <div class="alert alert-info d-flex gap-2 align-items-start mb-4"
              style="background:#eff6ff;border-left:4px solid #1B3A6B;border-radius:.6rem;">
-          <i class="bi bi-info-circle-fill" style="color:#1B3A6B;margin-top:2px;"></i>
+          <i class="fi fi-rr-info" style="color:#1B3A6B;margin-top:2px;"></i>
           <div>
             <strong>Tip:</strong> Select the crime offence first, then give the category a clear legal name.
             The penal code reference (e.g. <code>S.189</code>) is optional but recommended.
@@ -37,7 +37,7 @@
           {% crispy form %}
           <div class="d-flex gap-2 mt-3">
             <a href="{% url 'crimes:offence_list' %}" class="btn btn-outline-secondary">
-              <i class="bi bi-x me-1"></i>Cancel
+              <i class="fi fi-rr-cross me-1"></i>Cancel
             </a>
           </div>
         </form>

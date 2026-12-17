@@ -187,6 +187,18 @@ class CrimeCase(models.Model):
         }
         return colors.get(self.status, 'secondary')
 
+    @property
+    def day_of_week(self):
+        """0=Monday .. 6=Sunday, derived from the occurrence date."""
+        d = self.date_occurred or self.date_reported
+        return d.weekday() if d else None
+
+    @property
+    def day_of_week_name(self):
+        names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        day = self.day_of_week
+        return names[day] if day is not None and 0 <= day <= 6 else ''
+
 
 class Evidence(models.Model):
     EVIDENCE_TYPE_CHOICES = [

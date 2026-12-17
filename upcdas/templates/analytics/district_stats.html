@@ -16,7 +16,7 @@
         <option value="">All Crimes</option>
         {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
       </select>
-      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <button type="submit" class="btn btn-sm btn-primary"><i class="fi fi-rr-filter me-1"></i>Filter</button>
       <a href="{% url 'analytics:district_stats' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
       {% if selected_category_name %}
       <span class="ms-auto text-muted small">Showing: {{ selected_category_name }}</span>
@@ -29,13 +29,13 @@
   <div class="col-12">
     <div class="card">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-building me-2 ink-navy"></i>Top Districts by Cases ({{ current_year }}){% if selected_category_name %} &middot; {{ selected_category_name }}{% endif %}</span>
+        <span><i class="fi fi-rr-building me-2 ink-navy"></i>Top Districts by Cases ({{ current_year }}){% if selected_category_name %} &middot; {{ selected_category_name }}{% endif %}</span>
         <div class="d-flex gap-1">
           <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('distChart','district_stats_{{ current_year }}')">
-            <i class="bi bi-filetype-csv"></i> CSV
+            <i class="fi fi-rr-file-csv"></i> CSV
           </button>
           <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('distChart','District Crime Statistics {{ current_year }}')">
-            <i class="bi bi-filetype-pdf"></i> PDF
+            <i class="fi fi-rr-file-pdf"></i> PDF
           </button>
         </div>
       </div>
@@ -48,7 +48,7 @@
   <!-- Table -->
   <div class="col-12">
     <div class="card">
-      <div class="card-header py-3"><i class="bi bi-table me-2 ink-navy"></i>District Case Summary</div>
+      <div class="card-header py-3"><i class="fi fi-rr-table-list me-2 ink-navy"></i>District Case Summary</div>
       <div class="card-body p-0">
         <div class="table-responsive">
           <table class="table table-hover mb-0">

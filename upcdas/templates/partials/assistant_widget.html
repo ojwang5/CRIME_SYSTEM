@@ -5,20 +5,20 @@ allowed to see. The endpoint is /intelligence/assistant/ and is CSRF protected.
 
 <button type="button" class="assistant-fab" id="assistantToggle"
         aria-label="Open the CDCAS assistant" aria-expanded="false" aria-controls="assistantPanel">
-  <i class="bi bi-chat-dots-fill assistant-fab-open"></i>
-  <i class="bi bi-x-lg assistant-fab-close"></i>
+  <i class="fi fi-rr-comment-alt assistant-fab-open"></i>
+  <i class="fi fi-rr-cross assistant-fab-close"></i>
 </button>
 
 <section class="assistant-panel" id="assistantPanel" role="dialog" aria-modal="false"
          aria-labelledby="assistantTitle">
   <header class="assistant-head">
-    <div class="assistant-head-avatar"><i class="bi bi-stars"></i></div>
+    <div class="assistant-head-avatar"><i class="fi fi-rr-star"></i></div>
     <div>
       <div class="assistant-head-title" id="assistantTitle">CDCAS Assistant</div>
       <div class="assistant-head-sub">Answers from the records you can access</div>
     </div>
     <button type="button" class="assistant-head-close" id="assistantClose" aria-label="Close assistant">
-      <i class="bi bi-x-lg"></i>
+      <i class="fi fi-rr-cross"></i>
     </button>
   </header>
 
@@ -43,7 +43,7 @@ allowed to see. The endpoint is /intelligence/assistant/ and is CSRF protected.
     <input id="assistantInput" name="message" type="text" maxlength="600"
            placeholder="Ask about cases, hotspots, patrols…" aria-label="Your question">
     <button type="submit" class="assistant-send" id="assistantSend" aria-label="Send question">
-      <i class="bi bi-send-fill"></i>
+      <i class="fi fi-rr-paper-plane"></i>
     </button>
   </form>
   <div class="assistant-footnote">Uses only records your role can see. Verify before operational use.</div>

@@ -7,11 +7,11 @@
 {% block content %}
 <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
   <a href="{% url 'intelligence:case_detail' brief.case.pk %}" class="btn btn-sm btn-outline-secondary">
-    <i class="bi bi-arrow-left me-1"></i>Back to case
+    <i class="fi fi-rr-arrow-left me-1"></i>Back to case
   </a>
   <div class="d-flex gap-2">
     <span class="badge {% if brief.status == 'final' %}bg-success{% else %}bg-secondary{% endif %} align-self-center">{{ brief.get_status_display }}</span>
-    <button onclick="window.print()" class="btn btn-sm btn-upf"><i class="bi bi-printer me-1"></i>Print brief</button>
+    <button onclick="window.print()" class="btn btn-sm btn-upf"><i class="fi fi-rr-print me-1"></i>Print brief</button>
   </div>
 </div>
 

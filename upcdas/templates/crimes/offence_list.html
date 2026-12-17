@@ -10,10 +10,10 @@
   </div>
   <div class="d-flex gap-2 flex-wrap">
     <a href="{% url 'crimes:offence_bulk_upload' %}" class="btn btn-outline-dark">
-      <i class="bi bi-cloud-arrow-up me-1"></i>Bulk Upload
+      <i class="fi fi-rr-cloud-upload me-1"></i>Bulk Upload
     </a>
     <a href="{% url 'crimes:offence_create' %}" class="btn btn-primary">
-      <i class="bi bi-plus-circle me-1"></i>New Category
+      <i class="fi fi-rr-add me-1"></i>New Category
     </a>
   </div>
 </div>
@@ -30,8 +30,8 @@
         <option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
         {% endfor %}
       </select>
-      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
-      <a href="{% url 'crimes:offence_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x me-1"></i>Clear</a>
+      <button type="submit" class="btn btn-sm btn-primary"><i class="fi fi-rr-search me-1"></i>Filter</button>
+      <a href="{% url 'crimes:offence_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fi fi-rr-cross me-1"></i>Clear</a>
       <span class="ms-auto text-muted small">{{ total }} total categories</span>
     </form>
   </div>
@@ -44,7 +44,7 @@
   <div class="card-header d-flex align-items-center justify-content-between py-2 bg-navy-strong"
       >
     <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-tags-fill text-gold"></i>
+      <i class="fi fi-rr-tags text-gold"></i>
       <span class="badge bg-white-20">Section {{ group.grouper.order }}</span>
       <span class="fw-bold">{{ group.grouper.name }}</span>
       <span class="badge bg-white-20">{{ group.list|length }} category{{ group.list|length|pluralize }}</span>
@@ -79,11 +79,11 @@
             <td class="text-end">
               <a href="{% url 'crimes:offence_edit' offence.pk %}"
                  class="btn btn-xs btn-outline-warning py-0 px-2 me-1" title="Edit">
-                <i class="bi bi-pencil"></i>
+                <i class="fi fi-rr-pencil"></i>
               </a>
               <a href="{% url 'crimes:offence_delete' offence.pk %}"
                  class="btn btn-xs btn-outline-danger py-0 px-2" title="Delete">
-                <i class="bi bi-trash"></i>
+                <i class="fi fi-rr-trash"></i>
               </a>
             </td>
           </tr>
@@ -96,7 +96,7 @@
 {% empty %}
 <div class="card">
   <div class="card-body text-center py-5 text-muted">
-    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    <i class="fi fi-rr-inbox fs-1 d-block mb-2"></i>
     No categories found. <a href="{% url 'crimes:offence_create' %}">Create the first one.</a>
   </div>
 </div>

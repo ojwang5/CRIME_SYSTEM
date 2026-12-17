@@ -250,6 +250,7 @@ def crime_map(request):
     ).select_related('category', 'district', 'region').values(
         'id', 'case_number', 'category__name', 'district__name', 'region__name',
         'latitude', 'longitude', 'status', 'date_reported', 'date_occurred',
+        'time_occurred', 'time_of_day',
         'victim_name', 'suspect_name', 'village', 'sub_county',
     )[:1000]
 

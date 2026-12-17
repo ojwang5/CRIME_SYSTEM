@@ -6,9 +6,9 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div class="d-flex gap-2 flex-wrap">
-    <a href="{% url 'crimes:case_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Cases</a>
+    <a href="{% url 'crimes:case_list' %}" class="btn btn-outline-secondary btn-sm"><i class="fi fi-rr-arrow-left me-1"></i>Back to Cases</a>
     {% if can_edit_case %}
-    <a href="{% url 'crimes:case_edit' case.pk %}" class="btn btn-warning btn-sm"><i class="bi bi-pencil me-1"></i>Edit Case</a>
+    <a href="{% url 'crimes:case_edit' case.pk %}" class="btn btn-warning btn-sm"><i class="fi fi-rr-pencil me-1"></i>Edit Case</a>
     {% endif %}
   </div>
   <span class="badge bg-{{ case.severity_color }} fs-6 px-3 py-2">{{ case.get_status_display }}</span>
@@ -19,7 +19,7 @@
   <div class="col-lg-8">
     <div class="card mb-3">
       <div class="card-header py-3 bg-navy-strong">
-        <i class="bi bi-file-earmark-text me-2"></i>Case Details — {{ case.case_number }}
+        <i class="fi fi-rr-document me-2"></i>Case Details — {{ case.case_number }}
       </div>
       <div class="card-body">
         <div class="row g-3">
@@ -27,8 +27,8 @@
           <div class="col-md-4"><small class="text-muted d-block">Specific Category</small><strong>{{ case.offence.name|default:"–" }}</strong></div>
           <div class="col-md-4"><small class="text-muted d-block">Status</small><span class="badge bg-{{ case.severity_color }}">{{ case.get_status_display }}</span></div>
           <div class="col-md-4"><small class="text-muted d-block">Date Reported</small><strong>{{ case.date_reported }}</strong></div>
-          <div class="col-md-4"><small class="text-muted d-block">Date Occurred</small><strong>{{ case.date_occurred }}</strong></div>
-          <div class="col-md-4"><small class="text-muted d-block">Time Occurred</small><strong>{{ case.time_occurred|default:"–" }}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Date Occurred</small><strong>{{ case.date_occurred }}{% if case.day_of_week_name %} <span class="text-muted">({{ case.day_of_week_name }})</span>{% endif %}</strong></div>
+          <div class="col-md-4"><small class="text-muted d-block">Time Occurred</small><strong>{{ case.time_occurred|default:"-" }}{% if case.get_time_of_day_display %} <span class="text-muted">({{ case.get_time_of_day_display }})</span>{% endif %}</strong></div>
           <div class="col-md-4"><small class="text-muted d-block">Region</small><strong>{{ case.region.name }}</strong></div>
           <div class="col-md-4"><small class="text-muted d-block">District</small><strong>{{ case.district.name }}</strong></div>
           <div class="col-md-4"><small class="text-muted d-block">Station</small><strong>{{ case.station.name }}</strong></div>
@@ -48,7 +48,7 @@
     <div class="row g-3 mb-3">
       <div class="col-md-6">
         <div class="card h-100">
-          <div class="card-header py-2"><i class="bi bi-person me-1"></i>Victim Information</div>
+          <div class="card-header py-2"><i class="fi fi-rr-user me-1"></i>Victim Information</div>
           <div class="card-body">
             <dl class="row mb-0 fs-88">
               <dt class="col-sm-5 text-muted">Name</dt><dd class="col-sm-7">{{ case.victim_name|default:"–" }}</dd>
@@ -63,7 +63,7 @@
       </div>
       <div class="col-md-6">
         <div class="card h-100">
-          <div class="card-header py-2"><i class="bi bi-person-x me-1" style="color:#C0392B;"></i>Suspect Information</div>
+          <div class="card-header py-2"><i class="fi fi-rr-user-delete me-1" style="color:#C0392B;"></i>Suspect Information</div>
           <div class="card-body">
             <dl class="row mb-0 fs-88">
               <dt class="col-sm-5 text-muted">Name</dt><dd class="col-sm-7">{{ case.suspect_name|default:"Unknown" }}</dd>
@@ -80,7 +80,7 @@
 
     <!-- Legal -->
     <div class="card mb-3">
-      <div class="card-header py-2"><i class="bi bi-briefcase me-1"></i>Legal &amp; Investigation</div>
+      <div class="card-header py-2"><i class="fi fi-rr-briefcase me-1"></i>Legal &amp; Investigation</div>
       <div class="card-body">
         <div class="row g-2 fs-88">
           <div class="col-md-4"><small class="text-muted d-block">Investigating Officer</small>{{ case.investigating_officer|default:"–" }}</div>
@@ -106,14 +106,14 @@
     <!-- Map -->
     {% if case.latitude and case.longitude %}
     <div class="card mb-3">
-      <div class="card-header py-2"><i class="bi bi-geo-alt me-1"></i>Crime Location</div>
+      <div class="card-header py-2"><i class="fi fi-rr-marker me-1"></i>Crime Location</div>
 <div id="caseMap" style="height:220px;min-height:200px; border-radius:0 0 .75rem .75rem;" class="case-location-map"></div>
     </div>
     {% endif %}
 
     <!-- Quick Stats -->
     <div class="card mb-3">
-      <div class="card-header py-2"><i class="bi bi-info-circle me-1"></i>Record Info</div>
+      <div class="card-header py-2"><i class="fi fi-rr-info me-1"></i>Record Info</div>
       <div class="card-body" style="font-size:.85rem;">
         <div class="mb-2"><span class="text-muted">Created by:</span> {{ case.created_by|default:"System" }}</div>
         <div class="mb-2"><span class="text-muted">Created at:</span> {{ case.created_at|date:"d M Y H:i" }}</div>
@@ -125,22 +125,22 @@
     <!-- Evidence -->
     <div class="card">
       <div class="card-header py-2 d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-camera me-1"></i>Evidence ({{ evidence_list.count }})</span>
+        <span><i class="fi fi-rr-camera me-1"></i>Evidence ({{ evidence_list.count }})</span>
         {% if can_edit_case %}
         <button class="btn btn-sm btn-outline-primary py-0" data-bs-toggle="modal" data-bs-target="#evidenceModal">
-          <i class="bi bi-plus"></i>
+          <i class="fi fi-rr-plus"></i>
         </button>
         {% endif %}
       </div>
       <div class="card-body p-2">
         {% for ev in evidence_list %}
         <div class="d-flex align-items-center gap-2 p-2 border-bottom">
-          <i class="bi bi-{% if ev.evidence_type == 'image' %}image{% elif ev.evidence_type == 'video' %}camera-video{% elif ev.evidence_type == 'document' %}file-earmark{% else %}paperclip{% endif %} text-primary"></i>
+          <i class="fi fi-rr-{% if ev.evidence_type == 'image' %}picture{% elif ev.evidence_type == 'video' %}video-camera{% elif ev.evidence_type == 'document' %}document{% else %}clip{% endif %} text-primary"></i>
           <div>
             <div class="small fw-semibold">{{ ev.title }}</div>
             <div class="text-muted fs-75">{{ ev.get_evidence_type_display }}</div>
           </div>
-          <a href="{{ ev.file.url }}" class="ms-auto btn btn-sm btn-outline-secondary py-0 px-1" target="_blank"><i class="bi bi-download"></i></a>
+          <a href="{{ ev.file.url }}" class="ms-auto btn btn-sm btn-outline-secondary py-0 px-1" target="_blank"><i class="fi fi-rr-download"></i></a>
         </div>
         {% empty %}
         <p class="text-muted text-center small py-3 mb-0">No evidence uploaded yet.</p>

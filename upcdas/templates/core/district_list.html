@@ -8,11 +8,11 @@
       <option value="">All Regions</option>
       {% for r in regions %}<option value="{{ r.pk }}" {% if request.GET.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
     </select>
-    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+    <button type="submit" class="btn btn-sm btn-primary"><i class="fi fi-rr-search"></i></button>
     <a href="{% url 'core:district_list' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
   </form>
   {% if user.is_super_admin or user.is_national %}
-  <a href="{% url 'core:district_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add District</a>
+  <a href="{% url 'core:district_create' %}" class="btn btn-primary btn-sm"><i class="fi fi-rr-plus me-1"></i>Add District</a>
   {% endif %}
 </div>
 <div class="card">
@@ -29,7 +29,7 @@
           <td>{{ d.area_sqkm|default:"–" }}</td>
           <td>
             {% if user.is_super_admin or user.is_national %}
-            <a href="{% url 'core:district_edit' d.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a>
+            <a href="{% url 'core:district_edit' d.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="fi fi-rr-pencil"></i></a>
             {% endif %}
           </td>
         </tr>

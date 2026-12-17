@@ -56,6 +56,25 @@ def dashboard(request):
     for row in base_qs.filter(year=prev_year).values('month').annotate(count=Count('id')).order_by('month'):
         prev_counts[row['month'] - 1] = row['count']
 
+    # By day of week (all scoped crimes) - 0=Mon..6=Sun
+    day_labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    day_counts = [0] * 7
+    for row in base_qs.values('date_occurred__week_day').annotate(count=Count('id')):
+        # Django week_day: 1=Sunday,2=Monday,...,7=Saturday
+        wd = row.get('date_occurred__week_day')
+        if wd is None:
+            continue
+        py_day = (wd - 2) % 7  # convert to Mon=0..Sun=6
+        day_counts[py_day] = row['count']
+
+    # Also count cases with no occurrence date against their report date, so
+    # every crime appears in the day-of-week chart.
+    undated = base_qs.filter(date_occurred__isnull=True).exclude(date_reported__isnull=True)
+    for row in undated.values('date_reported__week_day').annotate(count=Count('id')):
+        wd = row.get('date_reported__week_day')
+        if wd is not None:
+            day_counts[(wd - 2) % 7] += row['count']
+
     # Top categories
     top_categories = base_qs.values('category__name').annotate(count=Count('id')).order_by('-count')[:10]
     cat_labels = [r['category__name'] for r in top_categories]
@@ -97,6 +116,8 @@ def dashboard(request):
         'monthly_labels': json.dumps(monthly_labels),
         'monthly_counts': json.dumps(monthly_counts),
         'prev_counts':    json.dumps(prev_counts),
+        'day_labels':     json.dumps(day_labels),
+        'day_counts':     json.dumps(day_counts),
         'cat_labels':     json.dumps(cat_labels),
         'cat_counts':     json.dumps(cat_counts),
         'region_labels':  json.dumps(region_labels),
@@ -291,18 +312,71 @@ def crime_trends(request):
         if district_id:
             qs = qs.filter(district_id=district_id)
 
-    years = qs.values_list('year', flat=True).distinct().order_by('year')
+    # Available years are collected before the time filters are applied so the
+    # year selector keeps offering every year in the current scope.
+    years = list(qs.values_list('year', flat=True).distinct().order_by('year'))
+    months = [{'value': i, 'label': _month_name(i)} for i in range(1, 13)]
+    weeks = [{'value': i, 'label': f'Week {i}'} for i in range(1, 6)]
+
+    def _positive_int(value, maximum=None):
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            return None
+        if number <= 0 or (maximum is not None and number > maximum):
+            return None
+        return number
+
+    selected_year = _positive_int(request.GET.get('year', ''))
+    selected_year = selected_year if selected_year in years else ''
+    selected_month = _positive_int(request.GET.get('month', ''), 12) or ''
+    selected_week = _positive_int(request.GET.get('week', ''), 5) or ''
+
+    # Apply the time filters to every figure on the page (table and chart).
+    if selected_year:
+        qs = qs.filter(year=selected_year)
+    if selected_month:
+        qs = qs.filter(month=selected_month)
+    if selected_week:
+        qs = qs.filter(
+            date_reported__day__gte=(selected_week - 1) * 7 + 1,
+            date_reported__day__lte=selected_week * 7,
+        )
+
+    # Drill down: year only -> monthly buckets; month -> weekly buckets;
+    # week -> daily buckets inside that week.
+    if selected_week:
+        granularity = 'day'
+        period_labels = [f'Day {d}' for d in range(1, 8)]
+        first_day = (selected_week - 1) * 7 + 1
+    elif selected_month:
+        granularity = 'week'
+        period_labels = [f'Week {w}' for w in range(1, 6)]
+        first_day = 1
+    else:
+        granularity = 'month'
+        period_labels = [_month_name(m) for m in range(1, 13)]
+        first_day = 1
+
+    counts_by_year = {}
+    rows = qs.values('year', 'month', 'date_reported__day').annotate(count=Count('id'))
+    for row in rows:
+        day = row.get('date_reported__day')
+        if not day:
+            continue
+        if granularity == 'day':
+            index = day - first_day
+        elif granularity == 'week':
+            index = (day - 1) // 7
+        else:
+            index = (row.get('month') or 1) - 1
+        if 0 <= index < len(period_labels):
+            counts_by_year.setdefault(row['year'], [0] * len(period_labels))[index] += row['count']
 
     trend_data = []
-    for year in years:
-        year_qs = qs.filter(year=year)
-        year_data = {'year': year, 'total': year_qs.count()}
-        monthly = year_qs.values('month').annotate(count=Count('id')).order_by('month')
-        counts = [0] * 12
-        for row in monthly:
-            counts[row['month'] - 1] = row['count']
-        year_data['monthly'] = counts
-        trend_data.append(year_data)
+    for year in sorted(counts_by_year):
+        counts = counts_by_year[year]
+        trend_data.append({'year': year, 'total': sum(counts), 'counts': counts})
 
     for i in range(1, len(trend_data)):
         prev = trend_data[i - 1]['total']
@@ -319,16 +393,36 @@ def crime_trends(request):
     else:
         trend_data.sort(key=lambda x: x['year'])
 
+    scope_bits = []
+    if selected_year:
+        scope_bits.append(str(selected_year))
+    if selected_month:
+        scope_bits.append(_month_name(selected_month))
+    if selected_week:
+        scope_bits.append(f'Week {selected_week}')
+    base_titles = {'month': 'Monthly Crime Trend', 'week': 'Weekly Crime Trend', 'day': 'Daily Crime Trend'}
+    chart_title = base_titles[granularity]
+    chart_title += f" — {', '.join(scope_bits)}" if scope_bits else ' by Year'
+
     return render(request, 'analytics/crime_trends.html', {
         'trend_data': trend_data,
         'categories': categories,
         'regions': regions,
         'districts': districts,
+        'years': years,
+        'months': months,
+        'weeks': weeks,
         'show_region_filter': show_region_filter,
         'show_district_filter': show_district_filter,
         'selected_category': selected_category,
         'selected_region': region_id,
         'selected_district': district_id,
+        'selected_year': selected_year,
+        'selected_month': selected_month,
+        'selected_week': selected_week,
         'selected_sort': sort_key,
-        'monthly_labels': json.dumps([_month_name(i) for i in range(1, 13)]),
+        'granularity': granularity,
+        'chart_title': chart_title,
+        'period_labels': json.dumps(period_labels),
+        'monthly_labels': json.dumps(period_labels),
     })

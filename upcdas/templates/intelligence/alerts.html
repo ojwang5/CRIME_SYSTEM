@@ -41,7 +41,7 @@
         </select>
       </div>
       <div class="col-md-4 d-flex gap-2">
-        <button class="btn btn-sm btn-upf flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply</button>
+        <button class="btn btn-sm btn-upf flex-grow-1"><i class="fi fi-rr-filter me-1"></i>Apply</button>
         <a href="{% url 'intelligence:alerts' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
       </div>
     </form>
@@ -86,7 +86,7 @@
             onsubmit="return confirm('Send this alert by SMS? Provider charges may apply.');">
         {% csrf_token %}
         <button class="btn btn-sm btn-outline-primary py-0 px-2 fs-72">
-          <i class="bi bi-chat-dots"></i> Send SMS
+          <i class="fi fi-rr-comment-alt"></i> Send SMS
         </button>
       </form>
       {% endif %}
@@ -94,7 +94,7 @@
       <form method="post" action="{% url 'intelligence:acknowledge_alert' alert.pk %}" class="mt-1">
         {% csrf_token %}
         <button class="btn btn-sm btn-outline-success py-0 px-2 fs-72">
-          <i class="bi bi-check2"></i> Acknowledge
+          <i class="fi fi-rr-check"></i> Acknowledge
         </button>
       </form>
       {% else %}
@@ -106,7 +106,7 @@
 {% empty %}
 <div class="card">
   <div class="card-body text-center text-muted py-5">
-    <i class="bi bi-check2-circle d-block mb-2 empty-icon-2xl"></i>
+    <i class="fi fi-rr-check-circle d-block mb-2 empty-icon-2xl"></i>
     Nothing is waiting in the queue.
   </div>
 </div>

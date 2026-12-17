@@ -38,7 +38,7 @@
         </select>
       </div>
       <div class="col-md-3 d-flex gap-2">
-        <button class="btn btn-sm btn-upf flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply</button>
+        <button class="btn btn-sm btn-upf flex-grow-1"><i class="fi fi-rr-filter me-1"></i>Apply</button>
         <a href="{% url 'intelligence:offenders' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
       </div>
     </form>
@@ -47,7 +47,7 @@
 
 <div class="card">
   <div class="card-header py-3 d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-person-exclamation me-2 ink-navy"></i>Assessed suspect profiles</span>
+    <span><i class="fi fi-rr-user-exclamation me-2 ink-navy"></i>Assessed suspect profiles</span>
     <span class="text-muted fs-76">{{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</span>
   </div>
   <div class="card-body p-0">
@@ -94,7 +94,7 @@
           </tr>
           {% empty %}
           <tr><td colspan="7" class="text-center text-muted py-5">
-            <i class="bi bi-person-x d-block mb-2 empty-icon-xl"></i>
+            <i class="fi fi-rr-user-delete d-block mb-2 empty-icon-xl"></i>
             No offender profiles match the current filters.
           </td></tr>
           {% endfor %}

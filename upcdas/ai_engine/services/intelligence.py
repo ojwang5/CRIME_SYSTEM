@@ -1,4 +1,4 @@
-"""Coordination layer that turns trained models into stored intelligence.
+﻿"""Coordination layer that turns trained models into stored intelligence.
 
 The management command and the on-demand case screens both call into this
 module so that the database always holds one consistent view of the analysis.
@@ -18,7 +18,7 @@ from ai_engine.ml import case_linker, crime_type, explain, hotspots, patrol, rep
 from ai_engine.ml.features import FEATURE_NAMES, SEVERITY_WEIGHT, build_frame
 from ai_engine.ml.registry import active_model
 from ai_engine.models import (
-    Alert, CaseLinkSuggestion, CasePrediction, Hotspot, MLModel, Offender,
+    AISettings, Alert, CaseLinkSuggestion, CasePrediction, Hotspot, MLModel, Offender,
     PatrolPlan, PredictionExplanation,
 )
 from ai_engine.services.mo import tag_cases
@@ -67,7 +67,7 @@ def _active(name: str):
     return active_model(name)
 
 
-# ── Case-level predictions ───────────────────────────────────────────────────
+# --- Case-level predictions -------------------------------------------------
 def score_cases(cases, bundle, model_record, batch: bool = True) -> int:
     """Persist the offence-type assessment for every supplied case."""
     cases = list(cases)
@@ -192,14 +192,14 @@ def explain_case(case, bundle=None, force: bool = False) -> dict:
     return {'shap': shap_row, 'lime': lime_row, 'prediction': prediction}
 
 
-# ── Hotspots ─────────────────────────────────────────────────────────────────
+# --- Hotspots ----------------------------------------------------------------
 def persist_hotspots(payload: dict, model_record) -> int:
     results = payload.get('hotspots', [])
     metrics = payload.get('metrics', {})
     regions = _region_map()
     districts = _district_map()
     categories = _category_map()
-    cell_size = float(metrics.get('cell_size_degrees') or 0.09)
+    cell_size = float(metrics.get('cell_size_degrees') or hotspots.DEFAULT_CELL)
     as_of = metrics.get('as_of')
     try:
         as_of_date = timezone.datetime.fromisoformat(as_of).date()
@@ -228,6 +228,12 @@ def persist_hotspots(payload: dict, model_record) -> int:
                 [lon - cell_size / 2, lat - cell_size / 2],
             ]],
         }
+        # Store the predicted time slot in top_factors context for display.
+        top_factors = list(item.get('top_factors', []))
+        top_factors.append({'feature': 'predicted_day', 'label': 'Predicted day', 'value': item.get('day_name', ''), 'weight': 0})
+        top_factors.append({'feature': 'predicted_hour', 'label': 'Predicted hour', 'value': f"{int(item.get('hour', 0)):02d}:00", 'weight': 0})
+        top_factors.append({'feature': 'predicted_month', 'label': 'Predicted month', 'value': item.get('month_name', ''), 'weight': 0})
+
         objects.append(Hotspot(
             region=region,
             district=district,
@@ -243,7 +249,7 @@ def persist_hotspots(payload: dict, model_record) -> int:
             risk_level=item.get('risk_level') or 'low',
             confidence=jsonable(item.get('confidence')) or 0,
             predicted_category=categories.get(item.get('predicted_category')),
-            top_factors=jsonable(item.get('top_factors', [])),
+            top_factors=jsonable(top_factors),
             patrol_window=item.get('patrol_window', ''),
             trend=item.get('trend', ''),
             model=model_record,
@@ -256,7 +262,7 @@ def persist_hotspots(payload: dict, model_record) -> int:
     return len(objects)
 
 
-# ── Patrol plans ─────────────────────────────────────────────────────────────
+# --- Patrol plans ------------------------------------------------------------
 def persist_patrol_plans(plans: list[dict], model_record) -> int:
     districts = _district_map()
     categories = _category_map()
@@ -295,7 +301,7 @@ def persist_patrol_plans(plans: list[dict], model_record) -> int:
     return len(objects)
 
 
-# ── Offenders ────────────────────────────────────────────────────────────────
+# --- Offenders ---------------------------------------------------------------
 def _profile_reference(key: str) -> str:
     digest = hashlib.sha1(key.encode('utf-8')).hexdigest()[:10].upper()
     return f'OFF-{digest}'
@@ -348,7 +354,7 @@ def persist_offenders(bundle: dict, profiles: list[dict], model_record) -> int:
     return len(objects)
 
 
-# ── Case links ───────────────────────────────────────────────────────────────
+# --- Case links --------------------------------------------------------------
 def persist_links(suggestions: list[dict]) -> int:
     case_ids = set()
     for item in suggestions:
@@ -396,7 +402,7 @@ def persist_links(suggestions: list[dict]) -> int:
     return len(objects)
 
 
-# ── Alerts ───────────────────────────────────────────────────────────────────
+# --- Alerts ------------------------------------------------------------------
 def generate_alerts(cases, predictions, hotspots_qs, links_by_case, offenders_by_name,
                     limit: int = 60) -> int:
     """Score cases with the SMS rules and store the actionable queue."""
@@ -451,7 +457,7 @@ def generate_alerts(cases, predictions, hotspots_qs, links_by_case, offenders_by
             created_at=now,
         ))
 
-    # Hotspot advisories — a small number, only where the risk is real.
+    # Hotspot advisories - a small number, only where the risk is real.
     top_hotspots = [hotspot for hotspot in hotspots_qs if hotspot.risk_score >= 62][:6]
     for hotspot in top_hotspots:
         category = hotspot.predicted_category.name if hotspot.predicted_category_id else 'Crime'
@@ -485,7 +491,7 @@ def generate_alerts(cases, predictions, hotspots_qs, links_by_case, offenders_by
     return len(alerts)
 
 
-# ── Full pipeline ────────────────────────────────────────────────────────────
+# --- Full pipeline -----------------------------------------------------------
 def run_pipeline(cases, explain_limit: int = 12, progress=None) -> dict:
     """Train every model and refresh the stored analysis for the given cases."""
     cases = list(cases)
@@ -496,6 +502,7 @@ def run_pipeline(cases, explain_limit: int = 12, progress=None) -> dict:
         if progress:
             progress(message)
 
+    settings_obj = AISettings.load()
     summary = {}
     note(f'Tagging modus operandi for {len(cases)} cases')
     tag_cases(cases)
@@ -522,12 +529,12 @@ def run_pipeline(cases, explain_limit: int = 12, progress=None) -> dict:
                 continue
         summary['explanations'] = explanations
 
-    note('Building hotspot forecast')
+    note('Building hotspot forecast (district + day of week + hour + month)')
     hotspot_payload = hotspots.train(
         cases,
-        cell_size=float(getattr(hotspots, 'DEFAULT_CELL', 0.09)),
-        top_n=28,
-        min_cases=3,
+        cell_size=float(getattr(settings_obj, 'hotspot_cell_degrees', hotspots.DEFAULT_CELL) or hotspots.DEFAULT_CELL),
+        top_n=int(getattr(settings_obj, 'hotspot_top_n', 28) or 28),
+        min_cases=int(getattr(settings_obj, 'hotspot_min_cases', 3) or 3),
     )
     summary['hotspots'] = persist_hotspots(hotspot_payload, _active(hotspots.MODEL_NAME))
     summary['hotspot_metrics'] = hotspot_payload['metrics']

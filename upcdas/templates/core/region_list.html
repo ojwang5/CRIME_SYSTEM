@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
   <span class="text-muted small">{{ regions.count }} regions</span>
   {% if user.is_super_admin or user.is_national %}
-  <a href="{% url 'core:region_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Region</a>
+  <a href="{% url 'core:region_create' %}" class="btn btn-primary btn-sm"><i class="fi fi-rr-plus me-1"></i>Add Region</a>
   {% endif %}
 </div>
 <div class="row g-3">
@@ -15,17 +15,17 @@
       <div class="card-body">
         <div class="d-flex align-items-center gap-2 mb-3">
           <div style="width:40px;height:40px;background:var(--upf-navy);border-radius:50%;display:flex;align-items:center;justify-content:center;">
-            <i class="bi bi-geo-alt-fill text-white"></i>
+            <i class="fi fi-rr-marker text-white"></i>
           </div>
           <div>
             <div class="fw-bold">{{ region.name }}</div>
             <code class="small">{{ region.code }}</code>
           </div>
         </div>
-        {% if region.headquarters %}<div class="text-muted small mb-2"><i class="bi bi-building me-1"></i>{{ region.headquarters }}</div>{% endif %}
+        {% if region.headquarters %}<div class="text-muted small mb-2"><i class="fi fi-rr-building me-1"></i>{{ region.headquarters }}</div>{% endif %}
         <div class="d-flex justify-content-between align-items-center">
           <span class="badge bg-navy">{{ region.districts.count }} districts</span>
-          <a href="{% url 'core:region_edit' region.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a>
+          <a href="{% url 'core:region_edit' region.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="fi fi-rr-pencil"></i></a>
         </div>
       </div>
     </div>

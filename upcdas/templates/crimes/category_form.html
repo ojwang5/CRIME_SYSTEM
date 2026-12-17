@@ -7,7 +7,7 @@
 <!-- Navigation -->
 <div class="d-flex align-items-center gap-2 mb-4">
   <a href="{% url 'crimes:category_list' %}" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-arrow-left me-1"></i>Back to Offences
+    <i class="fi fi-rr-arrow-left me-1"></i>Back to Offences
   </a>
   {% if object %}
   <span class="text-muted small">/ Editing: <strong>{{ object.name }}</strong></span>
@@ -18,7 +18,7 @@
   <div class="col-md-8">
     <div class="card">
       <div class="card-header py-3 bg-navy-strong">
-        <i class="bi bi-tags me-2"></i>Crime Offence Form
+        <i class="fi fi-rr-tags me-2"></i>Crime Offence Form
       </div>
       <div class="card-body p-4">
         <form method="post" novalidate>
@@ -26,7 +26,7 @@
           {% crispy form %}
           <div class="d-flex gap-2 mt-3 pt-2 border-top">
             <a href="{% url 'crimes:category_list' %}" class="btn btn-outline-secondary">
-              <i class="bi bi-x me-1"></i>Cancel
+              <i class="fi fi-rr-cross me-1"></i>Cancel
             </a>
           </div>
         </form>

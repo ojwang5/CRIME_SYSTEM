@@ -5,7 +5,7 @@
 {% block content %}
 <div class="d-flex align-items-center gap-2 mb-4">
   <a href="{% url 'crimes:offence_list' %}" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-arrow-left me-1"></i>Back to Categories
+    <i class="fi fi-rr-arrow-left me-1"></i>Back to Categories
   </a>
 </div>
 
@@ -13,7 +13,7 @@
   <div class="col-lg-6">
     <div class="card border-danger">
       <div class="card-header py-3" style="background:#C0392B;color:#fff;">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Deletion
+        <i class="fi fi-rr-triangle-warning me-2"></i>Confirm Deletion
       </div>
       <div class="card-body text-center py-4">
         <div class="mb-3" style="font-size:3rem;">⚠️</div>
@@ -25,10 +25,10 @@
         <form method="post" class="d-flex justify-content-center gap-3">
           {% csrf_token %}
           <a href="{% url 'crimes:offence_list' %}" class="btn btn-outline-secondary px-4">
-            <i class="bi bi-x me-1"></i>Cancel
+            <i class="fi fi-rr-cross me-1"></i>Cancel
           </a>
           <button type="submit" class="btn btn-danger px-4">
-            <i class="bi bi-trash me-1"></i>Yes, Delete
+            <i class="fi fi-rr-trash me-1"></i>Yes, Delete
           </button>
         </form>
       </div>

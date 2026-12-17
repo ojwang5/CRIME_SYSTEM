@@ -6,21 +6,21 @@
 {% block content %}
 <!-- ── Stats Row ─────────────────────────────────────────── -->
 <div class="row g-3 mb-4">
-  {% include 'partials/stat_card.html' with value=total_cases label="Total Cases" icon="bi-archive-fill" bg="#1B3A6B" %}
-  {% include 'partials/stat_card.html' with value=this_month_cases label="This Month" icon="bi-calendar-check" bg="#2563EB" %}
-  {% include 'partials/stat_card.html' with value=this_year_cases label="This Year" icon="bi-bar-chart-fill" bg="#0F766E" %}
-  {% include 'partials/stat_card.html' with value=open_cases label="Open Cases" icon="bi-exclamation-circle-fill" bg="#B91C1C" %}
-  {% include 'partials/stat_card.html' with value=active_cases label="Under Investigation" icon="bi-search" bg="#B45309" %}
-  {% include 'partials/stat_card.html' with value=closed_cases label="Closed / Disposed" icon="bi-check-circle-fill" bg="#15803D" %}
-  {% include 'partials/stat_card.html' with value=arrested label="Suspects Arrested" icon="bi-person-lock" bg="#6D28D9" %}
-  {% include 'partials/stat_card.html' with value=recovery_rate|stringformat:"s"|add:"%" label="Recovery Rate" icon="bi-shield-fill-check" bg="#0369A1" %}
+  {% include 'partials/stat_card.html' with value=total_cases label="Total Cases" icon="fi fi-rr-box" bg="#1B3A6B" %}
+  {% include 'partials/stat_card.html' with value=this_month_cases label="This Month" icon="fi fi-rr-calendar-check" bg="#2563EB" %}
+  {% include 'partials/stat_card.html' with value=this_year_cases label="This Year" icon="fi fi-rr-chart-histogram" bg="#0F766E" %}
+  {% include 'partials/stat_card.html' with value=open_cases label="Open Cases" icon="fi fi-rr-exclamation" bg="#B91C1C" %}
+  {% include 'partials/stat_card.html' with value=active_cases label="Under Investigation" icon="fi fi-rr-search" bg="#B45309" %}
+  {% include 'partials/stat_card.html' with value=closed_cases label="Closed / Disposed" icon="fi fi-rr-check-circle" bg="#15803D" %}
+  {% include 'partials/stat_card.html' with value=arrested label="Suspects Arrested" icon="fi fi-rr-user-lock" bg="#6D28D9" %}
+  {% include 'partials/stat_card.html' with value=recovery_rate|stringformat:"s"|add:"%" label="Recovery Rate" icon="fi fi-rr-shield-check" bg="#0369A1" %}
 </div>
 
 <!-- ── Highlight tiles ───────────────────────────────────── -->
 <div class="row g-3 mb-4">
   <div class="col-md-6">
     <div class="info-tile" style="--tile-accent:#B45309;">
-      <span class="info-tile-icon"><i class="bi bi-geo-alt-fill"></i></span>
+      <span class="info-tile-icon"><i class="fi fi-rr-marker"></i></span>
       <div>
         <div class="info-tile-label">Most Affected Region</div>
         <div class="info-tile-value">{{ most_region }}</div>
@@ -29,7 +29,7 @@
   </div>
   <div class="col-md-6">
     <div class="info-tile" style="--tile-accent:#B91C1C;">
-      <span class="info-tile-icon"><i class="bi bi-building-fill-exclamation"></i></span>
+      <span class="info-tile-icon"><i class="fi fi-rr-building"></i></span>
       <div>
         <div class="info-tile-label">Most Affected District</div>
         <div class="info-tile-value">{{ most_district }}</div>
@@ -43,13 +43,13 @@
   <div class="col-lg-8">
     <div class="card h-100">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-graph-up me-2 ink-navy"></i>Monthly Trend — {{ current_year }} vs {{ prev_year }}</span>
+        <span><i class="fi fi-rr-chart-histogram me-2 ink-navy"></i>Monthly Trend — {{ current_year }} vs {{ prev_year }}</span>
         <div class="d-flex gap-1">
           <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('monthlyChart','monthly_trend_{{ current_year }}')">
-            <i class="bi bi-filetype-csv"></i> CSV
+            <i class="fi fi-rr-file-csv"></i> CSV
           </button>
           <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('monthlyChart','Monthly Crime Trend {{ current_year }}')">
-            <i class="bi bi-filetype-pdf"></i> PDF
+            <i class="fi fi-rr-file-pdf"></i> PDF
           </button>
         </div>
       </div>
@@ -61,13 +61,13 @@
   <div class="col-lg-4">
     <div class="card h-100">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-pie-chart me-2 ink-navy"></i>Case Status</span>
+        <span><i class="fi fi-rr-chart-pie me-2 ink-navy"></i>Case Status</span>
         <div class="d-flex gap-1">
           <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('statusChart','case_status')">
-            <i class="bi bi-filetype-csv"></i> CSV
+            <i class="fi fi-rr-file-csv"></i> CSV
           </button>
           <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('statusChart','Case Status Distribution')">
-            <i class="bi bi-filetype-pdf"></i> PDF
+            <i class="fi fi-rr-file-pdf"></i> PDF
           </button>
         </div>
       </div>
@@ -83,13 +83,13 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-<span><i class="bi bi-bar-chart me-2 ink-navy"></i>Top Crime Offences</span>
+<span><i class="fi fi-rr-chart-histogram me-2 ink-navy"></i>Top Crime Offences</span>
         <div class="d-flex gap-1">
           <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('categoryChart','crime_offences')">
-            <i class="bi bi-filetype-csv"></i> CSV
+            <i class="fi fi-rr-file-csv"></i> CSV
           </button>
           <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('categoryChart','Top Crime Offences')">
-            <i class="bi bi-filetype-pdf"></i> PDF
+            <i class="fi fi-rr-file-pdf"></i> PDF
           </button>
         </div>
       </div>
@@ -101,13 +101,13 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-map me-2 ink-navy"></i>Cases by Region</span>
+        <span><i class="fi fi-rr-map-marker me-2 ink-navy"></i>Cases by Region</span>
         <div class="d-flex gap-1">
           <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('regionChart','cases_by_region')">
-            <i class="bi bi-filetype-csv"></i> CSV
+            <i class="fi fi-rr-file-csv"></i> CSV
           </button>
           <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('regionChart','Cases by Region')">
-            <i class="bi bi-filetype-pdf"></i> PDF
+            <i class="fi fi-rr-file-pdf"></i> PDF
           </button>
         </div>
       </div>
@@ -119,31 +119,49 @@
 </div>
 
 <!-- ── Districts Bar ─────────────────────────────────────── -->
+<!-- Day of Week + Districts -->
 <div class="row g-3 mb-4">
-  <div class="col-12">
-    <div class="card">
+  <div class="col-lg-5">
+    <div class="card h-100">
       <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-building me-2 ink-navy"></i>Top Districts by Case Count</span>
+        <span><i class="fi fi-rr-calendar me-2 ink-navy"></i>Crimes by Day of Week</span>
         <div class="d-flex gap-1">
-          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('districtChart','top_districts')">
-            <i class="bi bi-filetype-csv"></i> CSV
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('dayChart','crimes_by_day_of_week')">
+            <i class="fi fi-rr-file-csv"></i> CSV
           </button>
-          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('districtChart','Top Districts by Case Count')">
-            <i class="bi bi-filetype-pdf"></i> PDF
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('dayChart','Crimes by Day of Week')">
+            <i class="fi fi-rr-file-pdf"></i> PDF
           </button>
         </div>
       </div>
       <div class="card-body">
-<div class="chart-container" style="height:220px;min-height:200px;"><canvas id="districtChart"></canvas></div>
+<div class="chart-container" style="height:260px;min-height:220px;"><canvas id="dayChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <span><i class="fi fi-rr-building me-2 ink-navy"></i>Top Districts by Case Count</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-outline-secondary chart-export-btn" onclick="exportChartCSV('districtChart','top_districts')">
+            <i class="fi fi-rr-file-csv"></i> CSV
+          </button>
+          <button class="btn btn-outline-danger chart-export-btn" onclick="exportChartPDF('districtChart','Top Districts by Case Count')">
+            <i class="fi fi-rr-file-pdf"></i> PDF
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+<div class="chart-container" style="height:260px;min-height:220px;"><canvas id="districtChart"></canvas></div>
       </div>
     </div>
   </div>
 </div>
-
 <!-- ── Recent Cases ──────────────────────────────────────── -->
 <div class="card">
   <div class="card-header py-3 d-flex align-items-center justify-content-between">
-    <span><i class="bi bi-clock-history me-2 ink-navy"></i>Recent Crime Cases</span>
+    <span><i class="fi fi-rr-clock me-2 ink-navy"></i>Recent Crime Cases</span>
     <a href="{% url 'crimes:case_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
   </div>
   <div class="card-body p-0">
@@ -186,6 +204,8 @@
   "monthly_labels": {{ monthly_labels|safe }},
   "monthly_counts": {{ monthly_counts|safe }},
   "prev_counts": {{ prev_counts|safe }},
+  "day_labels": {{ day_labels|safe }},
+  "day_counts": {{ day_counts|safe }},
   "status_labels": {{ status_labels|safe }},
   "status_counts": {{ status_counts|safe }},
   "cat_labels": {{ cat_labels|safe }},
@@ -262,6 +282,25 @@ mkChart('regionChart', {
   options: {
     responsive: true, maintainAspectRatio: false,
     plugins: { legend: { position: 'right', labels: { font: { size: 11 } } } }
+  }
+});
+
+// Crimes by day of week
+mkChart('dayChart', {
+  type: 'bar',
+  data: {
+    labels: D.day_labels,
+    datasets: [{
+      label: 'Cases',
+      data: D.day_counts,
+      backgroundColor: ['#1B3A6B','#2563EB','#0F766E','#B45309','#C0392B','#7C3AED','#0EA5E9'],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
   }
 });
 

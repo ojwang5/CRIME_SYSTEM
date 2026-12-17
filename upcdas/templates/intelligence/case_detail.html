@@ -15,21 +15,21 @@
       <h4 class="fw-bold mb-1">{{ case.offence.name|default:case.category.name }}</h4>
       <div class="text-muted mb-1" style="font-size:.78rem;">{{ case.category.name }}</div>
       <div class="text-muted" style="font-size:.84rem;">
-        <i class="bi bi-building me-1"></i>{{ case.station.name }}
+        <i class="fi fi-rr-building me-1"></i>{{ case.station.name }}
         <span class="mx-2">·</span>
-        <i class="bi bi-geo-alt me-1"></i>{{ case.district.name }}, {{ case.region.name }}
+        <i class="fi fi-rr-marker me-1"></i>{{ case.district.name }}, {{ case.region.name }}
         <span class="mx-2">·</span>
-        <i class="bi bi-calendar3 me-1"></i>{{ case.date_occurred|date:"d M Y" }}
+        <i class="fi fi-rr-calendar me-1"></i>{{ case.date_occurred|date:"d M Y" }}
         {% if case.time_occurred %}at {{ case.time_occurred|time:"H:i" }}{% endif %}
       </div>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-start">
-      <a href="{% url 'intelligence:case_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
-      <a href="{% url 'crimes:case_detail' case.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-text me-1"></i>Open record</a>
+      <a href="{% url 'intelligence:case_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fi fi-rr-arrow-left me-1"></i>Back</a>
+      <a href="{% url 'crimes:case_detail' case.pk %}" class="btn btn-sm btn-outline-primary"><i class="fi fi-rr-document me-1"></i>Open record</a>
       <form method="post" action="{% url 'intelligence:generate_brief' case.pk %}"
             onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span>Drafting…';">
         {% csrf_token %}
-        <button class="btn btn-sm btn-upf"><i class="bi bi-journal-text me-1"></i>Generate CID brief</button>
+        <button class="btn btn-sm btn-upf"><i class="fi fi-rr-book-alt me-1"></i>Generate CID brief</button>
       </form>
     </div>
   </div>
@@ -39,7 +39,7 @@
 <div class="row g-3 mb-4">
   <div class="col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-bullseye me-2 ink-navy"></i>Offence assessment</div>
+      <div class="card-header py-3"><i class="fi fi-rr-bullseye me-2 ink-navy"></i>Offence assessment</div>
       <div class="card-body">
         {% if prediction %}
         <div class="d-flex align-items-baseline gap-2">
@@ -62,7 +62,7 @@
         {% endfor %}
         {% else %}
         <div class="text-muted py-4 text-center">
-          <i class="bi bi-exclamation-circle d-block mb-2 empty-icon-lg"></i>
+          <i class="fi fi-rr-exclamation d-block mb-2 empty-icon-lg"></i>
           The offence model has not assessed this case yet.
         </div>
         {% endif %}
@@ -72,7 +72,7 @@
 
   <div class="col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-bell me-2 ink-navy"></i>Alert priority</div>
+      <div class="card-header py-3"><i class="fi fi-rr-bell me-2 ink-navy"></i>Alert priority</div>
       <div class="card-body">
         <div class="d-flex align-items-center justify-content-between mb-2">
           <div>
@@ -97,7 +97,7 @@
 
   <div class="col-lg-4">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-person-badge me-2 ink-navy"></i>Suspect and context</div>
+      <div class="card-header py-3"><i class="fi fi-rr-badge me-2 ink-navy"></i>Suspect and context</div>
       <div class="card-body">
         <div class="metric-box mb-2">
           <div class="k">Named suspect</div>
@@ -120,7 +120,7 @@
         </div>
         {% if offender %}
         <a href="{% url 'intelligence:offender_detail' offender.pk %}" class="btn btn-sm btn-outline-primary w-100 mt-2">
-          <i class="bi bi-person-lines-fill me-1"></i>Open offender profile
+          <i class="fi fi-rr-user-pen me-1"></i>Open offender profile
         </a>
         {% endif %}
       </div>
@@ -133,7 +133,7 @@
   <div class="col-lg-7">
     <div class="card h-100">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-bar-chart-steps me-2 ink-navy"></i>What drove the assessment (SHAP)</span>
+        <span><i class="fi fi-rr-chart-histogram me-2 ink-navy"></i>What drove the assessment (SHAP)</span>
         {% if shap %}<span class="model-tag">base {{ shap.base_value|floatformat:2 }}</span>{% endif %}
       </div>
       <div class="card-body">
@@ -149,7 +149,7 @@
 
   <div class="col-lg-5">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-list-ol me-2 ink-navy"></i>Top three reasons (LIME)</div>
+      <div class="card-header py-3"><i class="fi fi-rr-list me-2 ink-navy"></i>Top three reasons (LIME)</div>
       <div class="card-body">
         {% for item in lime_features|slice:":3" %}
         <div class="reason-card">
@@ -160,7 +160,7 @@
         </div>
         {% empty %}
         <div class="text-muted text-center py-5">
-          <i class="bi bi-sliders d-block mb-2 empty-icon-lg"></i>
+          <i class="fi fi-rr-settings-sliders d-block mb-2 empty-icon-lg"></i>
           No local explanation has been stored for this case.
         </div>
         {% endfor %}
@@ -177,7 +177,7 @@
   <div class="col-lg-7">
     <div class="card h-100">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-diagram-3 me-2 ink-navy"></i>Similar and linked cases</span>
+        <span><i class="fi fi-rr-sitemap me-2 ink-navy"></i>Similar and linked cases</span>
         <a href="{% url 'intelligence:links' %}" class="btn btn-sm btn-outline-primary">Review queue</a>
       </div>
       <div class="card-body">
@@ -220,7 +220,7 @@
 
   <div class="col-lg-5">
     <div class="card h-100">
-      <div class="card-header py-3"><i class="bi bi-file-earmark-richtext me-2 ink-navy"></i>CID briefs</div>
+      <div class="card-header py-3"><i class="fi fi-rr-document-signed me-2 ink-navy"></i>CID briefs</div>
       <div class="card-body">
         {% for brief in briefs %}
         <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
@@ -232,7 +232,7 @@
         </div>
         {% empty %}
         <div class="text-center text-muted py-4">
-          <i class="bi bi-journal-plus d-block mb-2 empty-icon-lg"></i>
+          <i class="fi fi-rr-book-medical d-block mb-2 empty-icon-lg"></i>
           No brief has been drafted for this case. Use the button above to prepare one.
         </div>
         {% endfor %}

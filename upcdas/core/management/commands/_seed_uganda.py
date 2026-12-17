@@ -1,4 +1,4 @@
-"""Country-wide, multi-year demonstration data for UPCDAS.
+﻿"""Country-wide, multi-year demonstration data for UPCDAS.
 
 The public command is ``seed_data``. This module keeps the generation logic
 separate so the data definitions stay readable and the command stays small.
@@ -51,11 +51,81 @@ from .seed_data import (
 
 User = get_user_model()
 
-DEFAULT_CASES = 12000
+DEFAULT_CASES = 4000
 DEFAULT_YEARS = 5
 BATCH_SIZE = 400
 
 MONTH_FACTORS = [1.10, 0.95, 0.98, 1.02, 1.04, 1.00, 1.02, 1.05, 1.00, 1.06, 1.12, 1.22]
+
+# District-specific temporal patterns so the hotspot model can learn meaningful
+# "where + day of week + hour + month" signals from demo data.
+DISTRICT_PATTERN_PROFILES = [
+    {'days': [4, 5, 6], 'hours': [20, 21, 22, 23, 0], 'months': [11, 12, 1], 'weight': 0.55},
+    {'days': [0, 1, 2], 'hours': [6, 7, 8, 18, 19], 'months': [2, 3, 4], 'weight': 0.45},
+    {'days': [2, 3, 4], 'hours': [12, 13, 14, 15], 'months': [5, 6, 7], 'weight': 0.40},
+    {'days': [5, 6], 'hours': [22, 23, 0, 1, 2], 'months': [8, 9, 10], 'weight': 0.50},
+    {'days': [0, 4], 'hours': [9, 10, 11, 16, 17], 'months': [1, 6, 12], 'weight': 0.35},
+]
+
+
+def _district_pattern(district_name: str) -> dict:
+    index = int(hashlib.md5(district_name.encode('utf-8')).hexdigest(), 16)
+    return DISTRICT_PATTERN_PROFILES[index % len(DISTRICT_PATTERN_PROFILES)]
+
+
+def _pick_pattern_datetime(district_name: str, category_name: str, start: date, end: date):
+    """Pick a date/time with a district pattern, biased by category hour profile."""
+    profile = CATEGORY_PROFILES.get(category_name, DEFAULT_PROFILE)
+    pattern = _district_pattern(district_name)
+    use_pattern = random.random() < pattern['weight']
+
+    # Month selection: blend district seasonality with global month weights.
+    months = list(range(1, 13))
+    month_weights = []
+    for month in months:
+        weight = MONTH_FACTORS[month - 1]
+        if use_pattern and month in pattern['months']:
+            weight *= 2.2
+        # slight category seasonality (property crime peaks late year already)
+        month_weights.append(weight)
+    month = random.choices(months, weights=month_weights, k=1)[0]
+
+    # Pick a date in range matching month and preferred day-of-week.
+    candidates = []
+    for _ in range(40):
+        year = random.randint(start.year, end.year)
+        # keep day valid
+        day = random.randint(1, 28)
+        candidate = date(year, month, day)
+        if start <= candidate <= end:
+            candidates.append(candidate)
+    if not candidates:
+        # fallback: any date in range
+        delta = (end - start).days
+        candidate = start + timedelta(days=random.randint(0, delta))
+        candidates = [candidate]
+
+    if use_pattern:
+        preferred = [d for d in candidates if d.weekday() in pattern['days']] or candidates
+        occurred = random.choice(preferred)
+    else:
+        occurred = random.choice(candidates)
+
+    # Hour selection: blend category profile and district pattern.
+    hour_weights = {}
+    for hour in profile.get('hours', [12]):
+        hour_weights[hour] = hour_weights.get(hour, 0) + 3.0
+    if use_pattern:
+        for hour in pattern['hours']:
+            hour_weights[hour % 24] = hour_weights.get(hour % 24, 0) + 2.5
+    # small noise so model sees variety
+    for hour in range(24):
+        hour_weights.setdefault(hour, 0.2)
+    hours = list(hour_weights.keys())
+    weights = [hour_weights[h] for h in hours]
+    hour = random.choices(hours, weights=weights, k=1)[0]
+    minute = random.choice([0, 10, 15, 20, 30, 40, 45, 50])
+    return occurred, time(hour % 24, minute)
 
 
 def _iter_coordinates(value):
@@ -149,13 +219,6 @@ def _station_specs(district_name):
     ]
 
 
-def _date_weight(day, start_year):
-    year_factor = 0.82 + 0.085 * (day.year - start_year)
-    month_factor = MONTH_FACTORS[day.month - 1]
-    weekday_factor = 1.08 if day.weekday() >= 4 else 0.98
-    return max(0.05, year_factor * month_factor * weekday_factor)
-
-
 def _status_weights(age_days):
     if age_days > 730:
         return [8, 12, 14, 14, 48, 4]
@@ -164,15 +227,6 @@ def _status_weights(age_days):
     if age_days > 90:
         return [30, 28, 18, 12, 10, 2]
     return [46, 30, 14, 7, 2, 1]
-
-
-def _pick_dates(count, start, end):
-    days = [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
-    weights = [_date_weight(day, start.year) for day in days]
-    selected = random.choices(days, weights=weights, k=count)
-    selected[0] = start
-    selected[-1] = end
-    return selected
 
 
 def _district_picks(count, districts):
@@ -228,11 +282,7 @@ def _clear_existing(command):
 
 
 def _remap_legacy_catalogue(cat_map, offence_map, command):
-    """Move cases from the old ad-hoc catalogue into APP 111 before deleting it.
-
-    ``CrimeCase.category`` cascades on delete, so old categories must not be
-    removed until every case points at a section in the new catalogue.
-    """
+    """Move cases from the old ad-hoc catalogue into APP 111 before deleting it."""
     new_ids = [category.pk for category in cat_map.values()]
     legacy = list(CrimeCategory.objects.exclude(pk__in=new_ids))
     if not legacy:
@@ -310,7 +360,7 @@ def run(command, options):
         region_map[name] = obj
     command.stdout.write(command.style.SUCCESS(f'  OK: {len(region_map)} regions'))
 
-    # 2. Districts — every district and city authority in the boundary file.
+    # 2. Districts
     command.stdout.write('Creating districts...')
     district_map = {}
     for entry in catalogue.values():
@@ -331,7 +381,7 @@ def run(command, options):
         command.style.SUCCESS(f'  OK: {len(district_map)} districts across {len(region_map)} regions')
     )
 
-    # 3. Police stations, including named city divisions.
+    # 3. Police stations
     command.stdout.write('Creating police stations...')
     station_list = []
     station_map = {}
@@ -363,7 +413,7 @@ def run(command, options):
         command.style.SUCCESS(f'  OK: {len(station_list)} police stations and divisions')
     )
 
-    # 4. Crime categories and chargeable offences (APP 111 Crime by Crime).
+    # 4. Crime categories and offences
     command.stdout.write('Creating the APP 111 crime-by-crime catalogue...')
     cat_map = {}
     offence_map = {}
@@ -371,12 +421,7 @@ def run(command, options):
     for order, (name, code, severity) in enumerate(CATEGORIES, start=1):
         obj, _ = CrimeCategory.objects.update_or_create(
             name=name,
-            defaults={
-                'code': code,
-                'severity': severity,
-                'order': order,
-                'is_active': True,
-            },
+            defaults={'code': code, 'severity': severity, 'order': order, 'is_active': True},
         )
         cat_map[name] = obj
         offence_map[name] = []
@@ -387,18 +432,14 @@ def run(command, options):
                 defaults={
                     'penal_code': penal_code,
                     'number': number,
-                    'description': (
-                        f'{offence_name} recorded under {name} '
-                        f'(APP 111 Crime by Crime).'
-                    ),
+                    'description': f'{offence_name} recorded under {name} (APP 111 Crime by Crime).',
                 },
             )
             offence_map[name].append(offence)
     _remap_legacy_catalogue(cat_map, offence_map, command)
     command.stdout.write(
         command.style.SUCCESS(
-            f'  OK: {len(cat_map)} crime sections and '
-            f'{sum(len(items) for items in offence_map.values())} specific crimes'
+            f'  OK: {len(cat_map)} crime sections and {sum(len(items) for items in offence_map.values())} specific crimes'
         )
     )
 
@@ -438,22 +479,19 @@ def run(command, options):
         user.station = station
         user.set_password('Demo@2024')
         user.save()
-    command.stdout.write(
-        command.style.SUCCESS('  OK: Demo users created (password: Demo@2024)')
-    )
+    command.stdout.write(command.style.SUCCESS('  OK: Demo users created (password: Demo@2024)'))
 
-    # 6. Crime cases — five years, all districts, all months.
-    command.stdout.write(f'Creating {count} crime cases from {start} to {end}...')
+    # 6. Crime cases
+    command.stdout.write(f'Creating {count} crime cases from {start} to {end} with date, time, day, month metadata...')
     district_list = list(district_map.values())
     picks = _district_picks(count, district_list)
-    report_dates = _pick_dates(count, start, end)
     existing_numbers = set(CrimeCase.objects.values_list('case_number', flat=True))
     used_suffixes = set()
     cases = []
     sections = list(cat_map.values())
     section_weights = [SECTION_WEIGHTS.get(section.name, 1) for section in sections]
 
-    for district, report_date in zip(picks, report_dates):
+    for district in picks:
         stations = station_map.get(district.name) or [None]
         station = random.choices(stations, weights=[3] + [1] * (len(stations) - 1))[0]
         if station is None:
@@ -462,10 +500,7 @@ def run(command, options):
         section_offences = offence_map[category.name]
         offence = random.choices(
             section_offences,
-            weights=[
-                OFFENCE_WEIGHTS.get(item.name, DEFAULT_OFFENCE_WEIGHT)
-                for item in section_offences
-            ],
+            weights=[OFFENCE_WEIGHTS.get(item.name, DEFAULT_OFFENCE_WEIGHT) for item in section_offences],
         )[0]
         profile = CATEGORY_PROFILES.get(category.name, DEFAULT_PROFILE)
         base_lat = station.latitude
@@ -473,12 +508,12 @@ def run(command, options):
         if base_lat is None or base_lon is None:
             base_lat, base_lon = GPS_COORDS.get(district.name, (1.0, 32.0))
 
-        days_offset = random.randint(0, 3)
-        occurred_date = max(start, report_date - timedelta(days=days_offset))
-        hour = random.choice(profile['hours'])
-        minute = random.choice([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55])
-        incident_time = time(hour, minute)
+        occurred_date, incident_time = _pick_pattern_datetime(
+            district.name, category.name, start, end,
+        )
+        report_date = min(end, occurred_date + timedelta(days=random.randint(0, 3)))
 
+        hour = incident_time.hour
         specialist = SPECIALISTS.get(category.name, [])
         if specialist and random.random() < 0.60:
             suspect = random.choice(specialist)
@@ -502,11 +537,7 @@ def run(command, options):
         elif status == 'open':
             arrest_chance -= 0.10
         arrested = random.random() < min(0.92, max(0.08, arrest_chance))
-        convicted = (
-            status in ('closed', 'court')
-            and arrested
-            and random.random() < (0.45 if status == 'closed' else 0.20)
-        )
+        convicted = status in ('closed', 'court') and arrested and random.random() < (0.45 if status == 'closed' else 0.20)
         charged = arrested and status in ('court', 'closed', 'appealed')
 
         village = random.choice(VILLAGES)
@@ -516,22 +547,14 @@ def run(command, options):
         division = division.replace(' District Headquarters', 'Central').replace(' Division', '').strip()
         mo = random.choice(profile['mo'])
         weapon = OFFENCE_WEAPON_OVERRIDES.get(offence.name, profile['weapon'])
-        if category.name not in (
-            'Terrorism', 'Homicides', 'Narcotics/Drugs', 'Economic Crimes',
-        ) and random.random() < 0.18:
+        if category.name not in ('Terrorism', 'Homicides', 'Narcotics/Drugs', 'Economic Crimes') and random.random() < 0.18:
             weapon = random.choice(['none', 'blunt', 'blade', 'other'])
 
         property_value = None
         if category.name in PROPERTY_CATEGORIES:
-            property_value = round(
-                random.choice([50000, 100000, 250000, 500000, 1000000, 2500000, 5000000])
-                * random.uniform(0.8, 1.2), -3
-            )
+            property_value = round(random.choice([50000, 100000, 250000, 500000, 1000000, 2500000, 5000000]) * random.uniform(0.8, 1.2), -3)
         property_lost = random.choice(PROPERTY_LOST) if property_value else ''
-        witnesses = (
-            f'Statements recorded from {random.randint(1, 4)} witnesses at the scene.'
-            if random.random() < 0.65 else ''
-        )
+        witnesses = f'Statements recorded from {random.randint(1, 4)} witnesses at the scene.' if random.random() < 0.65 else ''
         court_outcome = ''
         if convicted:
             court_outcome = 'Convicted and sentenced'
@@ -545,9 +568,7 @@ def run(command, options):
         if category.name == 'Child-related Offences':
             victim_age = random.randint(1, 17)
         elif category.name == 'Sex-related Offences':
-            victim_age = random.choice(
-                [random.randint(6, 17), random.randint(18, 45)]
-            )
+            victim_age = random.choice([random.randint(6, 17), random.randint(18, 45)])
         else:
             victim_age = random.randint(5, 78)
 
@@ -560,9 +581,7 @@ def run(command, options):
         )
 
         cases.append(CrimeCase(
-            case_number=_unique_case_number(
-                report_date.year, existing_numbers, used_suffixes,
-            ),
+            case_number=_unique_case_number(report_date.year, existing_numbers, used_suffixes),
             station=station,
             district=district,
             region=district.region,
